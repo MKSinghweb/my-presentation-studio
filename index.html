@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MK Studio — Presentation & Teaching Suite</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg-app: #0b0e17;
+      --bg-surface: #121726;
+      --bg-surface-alt: #182034;
+      --bg-glass: rgba(15, 20, 35, 0.9);
+      --border-subtle: rgba(245, 185, 66, 0.28);
+      --border-card: rgba(255, 255, 255, 0.12);
+      --accent-gold: #f5b942;
+      --accent-gold-dim: rgba(245, 185, 66, 0.16);
+      --accent-emerald: #10b981;
+      --accent-cyan: #22d3ee;
+      --accent-rose: #fb7185;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --grid-line: rgba(255, 255, 255, 0.08);
+    }
+
+    body.light-mode {
+      --bg-app: #e2e8f0;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(217, 119, 6, 0.36);
+      --border-card: rgba(15, 23, 42, 0.12);
+      --accent-gold: #d97706;
+      --accent-gold-dim: rgba(217, 119, 6, 0.12);
+      --accent-emerald: #059669;
+      --accent-cyan: #0284c7;
+      --accent-rose: #e11d48;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --shadow-elevated: 0 14px 36px rgba(15, 23, 42, 0.14);
+      --grid-line: rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    #app {
+      display: grid;
+      grid-template-rows: 52px 1fr 64px;
+      grid-template-columns: 64px 1fr;
+      grid-template-areas:
+        "top top"
+        "rail stage"
+        "dock dock";
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #top-bar {
+      grid-area: top;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-card);
+      backdrop-filter: blur(12px);
+      z-index: 40;
+      overflow-x: auto;
+    }
+
+    .brand-group, .status-group, .timer-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent-gold);
+      letter-spacing: 0.03em;
+      padding-right: 4px;
+    }
+
+    .brand-badge img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+
+    button, select, input[type="text"] {
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-card);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    input[type="text"] {
+      cursor: text;
+      user-select: text;
+      width: 100%;
+    }
+
+    button.active, button[aria-pressed="true"] {
+      border-color: var(--accent-gold);
+      background: var(--accent-gold-dim);
+      color: var(--accent-gold);
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill.on { border-color: var(--accent-emerald); color: var(--accent-emerald); }
+
+    #left-rail {
+      grid-area: rail;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 4px;
+      background: var(--bg-glass);
+      border-right: 1px solid var(--border-card);
+      overflow-y: auto;
+      z-index: 30;
+    }
+
+    .rail-btn {
+      width: 52px;
+      padding: 6px 3px;
+      font-size: 0.68rem;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(2, 18px);
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.35);
+    }
+
+    #stage-wrapper {
+      grid-area: stage;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    #slide-stage {
+      position: relative;
+      width: min(100%, 177.78vh);
+      aspect-ratio: 16 / 9;
+      max-height: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-elevated);
+      overflow: hidden;
+    }
+
+    #slide-bg, #ink-canvas, #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #slide-bg { object-fit: contain; pointer-events: none; }
+    #ink-canvas { touch-action: none; }
+    #overlay-canvas { pointer-events: none; }
+
+    #ink-text-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .ink-text-box {
+      position: absolute;
+      min-width: 120px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-glass);
+      border: 1px dashed var(--accent-gold);
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 600;
+      pointer-events: auto;
+      cursor: move;
+      user-select: text;
+    }
+
+    #bottom-dock {
+      grid-area: dock;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-glass);
+      border-top: 1px solid var(--border-card);
+      z-index: 40;
+    }
+
+    .dock-left, .dock-center, .dock-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .dock-center { justify-content: center; overflow: visible; }
+    .dock-right { justify-content: flex-end; }
+
+    .nav-btn { padding: 8px 14px; font-size: 0.95rem; font-weight: 800; }
+    .page-readout { font-size: 0.88rem; font-weight: 800; color: var(--accent-gold); min-width: 64px; text-align: center; }
+
+    #slide-strip {
+      position: fixed;
+      left: 64px;
+      right: 0;
+      bottom: 64px;
+      display: none;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-glass);
+      border-top: 1px solid var(--border-card);
+      overflow-x: auto;
+      z-index: 35;
+    }
+
+    #slide-strip.open { display: flex; }
+
+    .thumb {
+      flex: 0 0 112px;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 2px solid var(--border-card);
+      background: var(--bg-surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .thumb.active { border-color: var(--accent-gold); }
+
+    body.zen-mode #app {
+      grid-template-rows: 0 1fr 0;
+      grid-template-columns: 0 1fr;
+    }
+    body.zen-mode #top-bar,
+    body.zen-mode #left-rail,
+    body.zen-mode #bottom-dock,
+    body.zen-mode #slide-strip {
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.zen-mode #stage-wrapper { padding: 8px; }
+
+    #zen-restore-pill {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 80;
+      border-radius: 999px;
+      border: 1px solid var(--accent-gold);
+      background: var(--bg-glass);
+      color: var(--accent-gold);
+      padding: 7px 14px;
+      font-weight: 800;
+      opacity: 0.55;
+    }
+    #zen-restore-pill:hover { opacity: 1; }
+    body.zen-mode #zen-restore-pill { display: inline-flex; }
+
+    #toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-glass);
+      border: 1px solid var(--accent-gold);
+      color: var(--text-primary);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 90;
+    }
+    #toast.show { opacity: 1; }
+
+    dialog {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      max-width: 460px;
+      width: 92%;
+      padding: 18px;
+      box-shadow: var(--shadow-elevated);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+    .modal-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+
+    #qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+    }
+
+    body.remote-companion #app { display: none; }
+    #remote-pad {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 20px;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-app);
+    }
+    body.remote-companion #remote-pad { display: flex; }
+    .remote-big-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      margin: 18px 0;
+    }
+    .remote-big-btn {
+      font-size: 1.25rem;
+      font-weight: 800;
+      border-radius: 18px;
+      border: 1px solid var(--accent-gold);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="top-bar">
+      <div class="brand-group">
+        <span class="brand-badge"><img src="./icons/icon-192.png" alt="MK" />MK STUDIO</span>
+        <button id="mode-deck" class="active" type="button">Pitch Deck</button>
+        <button id="mode-board" type="button">Whiteboard</button>
+      </div>
+
+      <div class="timer-group">
+        <span id="timer-display" class="pill">00:00</span>
+        <button id="timer-toggle" type="button">Start</button>
+        <button id="timer-reset" type="button">Reset</button>
+        <button id="timer-dir" type="button">UP</button>
+      </div>
+
+      <div class="status-group">
+        <button id="btn-voice" type="button">Mic</button>
+        <button id="btn-wake" class="active" type="button">Wake: STRICT</button>
+        <button id="btn-gesture" type="button">Gesture</button>
+        <button id="btn-install" style="display:none;border-color:var(--accent-cyan);color:var(--accent-cyan);" type="button">Install App</button>
+        <span id="drive-pill" class="pill">Drive: Local</span>
+        <button id="btn-zen" type="button">Zen Mode</button>
+        <button id="btn-help" type="button">?</button>
+      </div>
+    </header>
+
+    <aside id="left-rail">
+      <button class="rail-btn tool-btn active" data-tool="pen" type="button">Pen</button>
+      <button class="rail-btn tool-btn" data-tool="highlight" type="button">Hi-lite</button>
+      <button class="rail-btn tool-btn" data-tool="eraser" type="button">Erase</button>
+      <button class="rail-btn tool-btn" data-tool="laser" type="button">Laser</button>
+      <button class="rail-btn tool-btn" data-tool="line" type="button">Line</button>
+      <button class="rail-btn tool-btn" data-tool="rect" type="button">Rect</button>
+      <button class="rail-btn tool-btn" data-tool="circle" type="button">Circle</button>
+      <button class="rail-btn tool-btn" data-tool="arrow" type="button">Arrow</button>
+      <button id="btn-snap" class="rail-btn active" type="button">Snap</button>
+      <button id="btn-pen-only" class="rail-btn" type="button">PenOnly</button>
+      <button id="btn-ink-text" class="rail-btn" type="button">Ink→Txt</button>
+      <button id="btn-undo" class="rail-btn" type="button">Undo</button>
+      <button id="btn-clear" class="rail-btn" type="button">Clear</button>
+      <div class="swatches" id="color-swatches">
+        <button class="swatch" data-color="#f5b942" style="background:#f5b942" type="button"></button>
+        <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" type="button"></button>
+        <button class="swatch" data-color="#22d3ee" style="background:#22d3ee" type="button"></button>
+        <button class="swatch" data-color="#fb7185" style="background:#fb7185" type="button"></button>
+      </div>
+    </aside>
+
+    <main id="stage-wrapper">
+      <div id="slide-stage">
+        <img id="slide-bg" alt="" />
+        <canvas id="ink-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <div id="ink-text-layer"></div>
+      </div>
+    </main>
+
+    <footer id="bottom-dock">
+      <div class="dock-left">
+        <button id="btn-strip" type="button">Slides</button>
+        <button id="btn-add-blank" type="button">+Blank</button>
+        <button id="btn-add-grid" type="button">+Grid</button>
+        <label style="display:inline-flex;align-items:center;cursor:pointer;">
+          <span class="pill">Import</span>
+          <input id="file-import" type="file" accept="image/*" multiple hidden />
+        </label>
+      </div>
+
+      <div class="dock-center">
+        <button id="btn-prev" class="nav-btn" type="button">◀</button>
+        <span id="page-count" class="page-readout">1 / 1</span>
+        <button id="btn-next" class="nav-btn" type="button">▶</button>
+      </div>
+
+      <div class="dock-right">
+        <button id="btn-remote" type="button">QR Remote</button>
+        <button id="btn-backup" type="button">Drive Sync</button>
+        <button id="btn-theme" type="button">Light</button>
+        <button id="btn-png" type="button">PNG</button>
+        <button id="btn-full" type="button">Full</button>
+      </div>
+    </footer>
+  </div>
+
+  <section id="remote-pad">
+    <div style="text-align:center;">
+      <h2 style="margin:0;color:var(--accent-gold);">MK Studio Remote</h2>
+      <p id="remote-room-label" style="margin:6px 0 0;color:var(--text-secondary);">Room: —</p>
+    </div>
+    <div class="remote-big-grid">
+      <button class="remote-big-btn" id="rem-prev" type="button">◀ Prev</button>
+      <button class="remote-big-btn" id="rem-next" type="button">Next ▶</button>
+      <button class="remote-big-btn" id="rem-zen" type="button">Toggle Zen</button>
+      <button class="remote-big-btn" id="rem-clear" type="button">Clear Ink</button>
+    </div>
+    <p style="font-size:0.78rem;color:var(--text-muted);text-align:center;">
+      Same-browser tabs sync automatically via BroadcastChannel; cross-device sync uses relay/WebRTC room code.
+    </p>
+  </section>
+
+  <div id="slide-strip"></div>
+  <button id="zen-restore-pill" type="button">Show Controls</button>
+  <div id="toast"></div>
+  <video id="cam-video" playsinline muted hidden></video>
+
+  <dialog id="remote-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">Multi-Device QR Remote</h3>
+    <div id="qr-box">
+      <canvas id="qr-canvas" width="180" height="180"></canvas>
+      <strong id="qr-room-code" style="font-size:0.95rem;">ROOM: MK-0000</strong>
+    </div>
+    <p id="qr-url-text" style="font-size:0.74rem;word-break:break-all;color:var(--text-secondary);"></p>
+    <div class="modal-actions">
+      <button id="copy-remote-link" type="button">Copy Remote Link</button>
+      <button id="open-remote-tab" type="button">Open Remote Tab</button>
+      <button id="close-remote" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="drive-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">Auto-Drive Backup & OAuth</h3>
+    <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:0;">
+      Enter your Google OAuth 2.0 Web Client ID (from Google Cloud Console) and optional target Folder ID to upload session snapshots straight to Drive.
+    </p>
+    <div class="modal-row">
+      <label style="font-size:0.76rem;">Google OAuth Client ID</label>
+      <input id="drive-client-id" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+    </div>
+    <div class="modal-row">
+      <label style="font-size:0.76rem;">Drive Folder ID (Optional)</label>
+      <input id="drive-folder-id" type="text" placeholder="1A2B3C4D5E6F..." />
+    </div>
+    <div class="modal-actions">
+      <button id="drive-connect-btn" class="active" type="button">Connect & Upload Now</button>
+      <button id="drive-json-btn" type="button">Download JSON</button>
+      <button id="close-drive" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="help-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">MK Studio — Quick Guide</h3>
+    <p style="font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">
+      <strong>Wake Words:</strong> MK, Sir, Babu, Ji, Kaju<br/>
+      <strong>Zen / UI Commands:</strong> "hide controls", "hide ui", "zen mode", "show controls", "show ui", "exit zen", "controls" (work with or without wake word).<br/>
+      <strong>Slide Commands:</strong> "next slide", "previous slide", "clear board".<br/>
+      <strong>Install as App:</strong> Host on HTTPS (GitHub Pages / Netlify) and tap <em>Install App</em> or browser <em>Add to Home Screen</em>.
+    </p>
+    <button id="close-help" type="button">Close</button>
+  </dialog>
+
+  <script>
+    (() => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const remoteRoomParam = params.get("remote");
+      const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("mk-studio-remote") : null;
+
+      if (remoteRoomParam) {
+        document.body.classList.add("remote-companion");
+        document.getElementById("remote-room-label").textContent = `Room: ${remoteRoomParam}`;
+        const sendCmd = (cmd) => {
+          try { channel && channel.postMessage({ type: cmd, room: remoteRoomParam }); } catch (_) {}
+        };
+        document.getElementById("rem-prev").onclick = () => sendCmd("prev");
+        document.getElementById("rem-next").onclick = () => sendCmd("next");
+        document.getElementById("rem-zen").onclick = () => sendCmd("toggle-zen");
+        document.getElementById("rem-clear").onclick = () => sendCmd("clear");
+        return;
+      }
+
+      const STORAGE_KEY = "mk_studio_pwa_state_v2";
+      const WAKE_WORDS = ["mk", "sir", "babu", "ji", "kaju"];
+
+      const state = {
+        mode: "deck",
+        theme: "dark",
+        zen: false,
+        tool: "pen",
+        color: "#f5b942",
+        snap: true,
+        penOnly: false,
+        strictWake: true,
+        timerSec: 0,
+        timerDir: "UP",
+        timerRunning: false,
+        slides: [{ bg: "blank", ink: "", texts: [] }],
+        currentIndex: 0,
+        history: [],
+        roomCode: "MK-" + Math.floor(1000 + Math.random() * 9000),
+        driveClientId: "",
+        driveFolderId: "",
+        driveToken: ""
+      };
+
+      const els = {
+        stage: document.getElementById("slide-stage"),
+        bg: document.getElementById("slide-bg"),
+        ink: document.getElementById("ink-canvas"),
+        overlay: document.getElementById("overlay-canvas"),
+        textLayer: document.getElementById("ink-text-layer"),
+        strip: document.getElementById("slide-strip"),
+        pageCount: document.getElementById("page-count"),
+        timerDisplay: document.getElementById("timer-display"),
+        drivePill: document.getElementById("drive-pill"),
+        toast: document.getElementById("toast"),
+        helpDialog: document.getElementById("help-dialog"),
+        remoteDialog: document.getElementById("remote-dialog"),
+        driveDialog: document.getElementById("drive-dialog")
+      };
+
+      const inkCtx = els.ink.getContext("2d");
+      const ovCtx = els.overlay.getContext("2d");
+
+      let drawing = false;
+      let startPt = null;
+      let snapshot = null;
+      let laserTrail = [];
+      let recognition = null;
+      let voiceActive = false;
+      let deferredInstallPrompt = null;
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const installBtn = document.getElementById("btn-install");
+        installBtn.style.display = "inline-flex";
+        installBtn.onclick = async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          installBtn.style.display = "none";
+        };
+      });
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.remove("show"), 1900);
+      }
+
+      function saveState() {
+        try {
+          const slide = state.slides[state.currentIndex];
+          if (slide) slide.ink = els.ink.toDataURL("image/png");
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            mode: state.mode,
+            theme: state.theme,
+            snap: state.snap,
+            penOnly: state.penOnly,
+            strictWake: state.strictWake,
+            slides: state.slides,
+            currentIndex: state.currentIndex,
+            driveClientId: state.driveClientId,
+            driveFolderId: state.driveFolderId
+          }));
+        } catch (_) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          Object.assign(state, parsed);
+          if (!Array.isArray(state.slides) || !state.slides.length) {
+            state.slides = [{ bg: "blank", ink: "", texts: [] }];
+          }
+          state.currentIndex = Math.min(Math.max(0, state.currentIndex || 0), state.slides.length - 1);
+          document.getElementById("drive-client-id").value = state.driveClientId || "";
+          document.getElementById("drive-folder-id").value = state.driveFolderId || "";
+        } catch (_) {}
+      }
+
+      function resizeCanvases() {
+        const rect = els.stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const prevInk = els.ink.toDataURL("image/png");
+        [els.ink, els.overlay].forEach(c => {
+          c.width = Math.round(rect.width);
+          c.height = Math.round(rect.height);
+        });
+        const img = new Image();
+        img.onload = () => {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+        };
+        img.src = prevInk;
+      }
+
+      function applyBackground(type) {
+        if (type === "grid") {
+          els.stage.style.backgroundImage =
+            "linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)";
+          els.stage.style.backgroundSize = "32px 32px";
+        } else {
+          els.stage.style.backgroundImage = "none";
+        }
+      }
+
+      function renderTexts(slide) {
+        els.textLayer.innerHTML = "";
+        (slide.texts || []).forEach((item) => {
+          const box = document.createElement("div");
+          box.className = "ink-text-box";
+          box.contentEditable = "true";
+          box.textContent = item.text || "Note";
+          box.style.left = (item.x || 40) + "px";
+          box.style.top = (item.y || 40) + "px";
+          box.addEventListener("input", () => { item.text = box.textContent; saveState(); });
+          els.textLayer.appendChild(box);
+        });
+      }
+
+      function renderSlide() {
+        const slide = state.slides[state.currentIndex];
+        els.pageCount.textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
+        applyBackground(slide.bg);
+        els.bg.src = slide.image || "";
+        els.bg.style.display = slide.image ? "block" : "none";
+
+        inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+        if (slide.ink) {
+          const img = new Image();
+          img.onload = () => inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          img.src = slide.ink;
+        }
+        renderTexts(slide);
+        renderStrip();
+      }
+
+      function renderStrip() {
+        els.strip.innerHTML = "";
+        state.slides.forEach((_, i) => {
+          const t = document.createElement("div");
+          t.className = "thumb" + (i === state.currentIndex ? " active" : "");
+          t.textContent = `Slide ${i + 1}`;
+          t.onclick = () => goToSlide(i);
+          els.strip.appendChild(t);
+        });
+      }
+
+      function goToSlide(i) {
+        saveState();
+        state.currentIndex = Math.min(Math.max(0, i), state.slides.length - 1);
+        renderSlide();
+        saveState();
+      }
+
+      function setZen(on) {
+        state.zen = Boolean(on);
+        document.body.classList.toggle("zen-mode", state.zen);
+        document.getElementById("btn-zen").classList.toggle("active", state.zen);
+        setTimeout(resizeCanvases, 60);
+        showToast(state.zen ? "Zen Mode ON" : "Controls Visible");
+      }
+
+      function drawPairingMatrix(canvas, text) {
+        const ctx = canvas.getContext("2d");
+        const size = canvas.width;
+        const cells = 21;
+        const cell = size / cells;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#0b0e17";
+
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        const drawFinder = (ox, oy) => {
+          ctx.fillRect(ox * cell, oy * cell, 7 * cell, 7 * cell);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect((ox + 1) * cell, (oy + 1) * cell, 5 * cell, 5 * cell);
+          ctx.fillStyle = "#0b0e17";
+          ctx.fillRect((ox + 2) * cell, (oy + 2) * cell, 3 * cell, 3 * cell);
+        };
+        drawFinder(1, 1);
+        drawFinder(13, 1);
+        drawFinder(1, 13);
+
+        for (let y = 1; y < cells - 1; y++) {
+          for (let x = 1; x < cells - 1; x++) {
+            const inFinder =
+              (x < 9 && y < 9) || (x > 11 && y < 9) || (x < 9 && y > 11);
+            if (inFinder) continue;
+            hash = (hash * 1664525 + 1013904223) >>> 0;
+            if ((hash & 1) === 1) {
+              ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      async function uploadToGoogleDrive(token, folderId) {
+        saveState();
+        const metadata = {
+          name: `MK-Studio-Session-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+          mimeType: "application/json"
+        };
+        if (folderId) metadata.parents = [folderId.trim()];
+
+        const boundary = "-------mk_studio_boundary_98765";
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+          JSON.stringify(metadata) +
+          `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+          JSON.stringify({ exportedAt: new Date().toISOString(), slides: state.slides }) +
+          `\r\n--${boundary}--`;
+
+        const res = await fetch(
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": `multipart/related; boundary=${boundary}`
+            },
+            body
+          }
+        );
+        if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
+        els.drivePill.textContent = "Drive: Synced";
+        els.drivePill.classList.add("on");
+        showToast("Uploaded to Google Drive!");
+      }
+
+      function connectAndSyncDrive() {
+        const clientId = document.getElementById("drive-client-id").value.trim();
+        const folderId = document.getElementById("drive-folder-id").value.trim();
+        state.driveClientId = clientId;
+        state.driveFolderId = folderId;
+        saveState();
+
+        if (!clientId) {
+          showToast("Enter Google OAuth Client ID first");
+          return;
+        }
+        if (state.driveToken) {
+          uploadToGoogleDrive(state.driveToken, folderId).catch((err) => showToast(err.message));
+          return;
+        }
+        if (window.google?.accounts?.oauth2) {
+          const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: "https://www.googleapis.com/auth/drive.file",
+            callback: (resp) => {
+              if (resp?.access_token) {
+                state.driveToken = resp.access_token;
+                uploadToGoogleDrive(state.driveToken, folderId).catch((err) => showToast(err.message));
+              }
+            }
+          });
+          tokenClient.requestAccessToken();
+        } else {
+          const script = document.createElement("script");
+          script.src = "https://accounts.google.com/gsi/client";
+          script.onload = connectAndSyncDrive;
+          script.onerror = () => showToast("GIS script blocked offline");
+          document.head.appendChild(script);
+        }
+      }
+
+      function getPoint(e) {
+        const r = els.ink.getBoundingClientRect();
+        let x = e.clientX - r.left;
+        let y = e.clientY - r.top;
+        if (state.snap && ["line", "rect", "circle", "arrow"].includes(state.tool)) {
+          x = Math.round(x / 16) * 16;
+          y = Math.round(y / 16) * 16;
+        }
+        return { x, y };
+      }
+
+      function drawShape(ctx, tool, a, b) {
+        ctx.save();
+        ctx.strokeStyle = state.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (tool === "line") {
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        } else if (tool === "rect") {
+          ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y);
+        } else if (tool === "circle") {
+          const rad = Math.hypot(b.x - a.x, b.y - a.y);
+          ctx.arc(a.x, a.y, rad, 0, Math.PI * 2);
+        } else if (tool === "arrow") {
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 14 * Math.cos(ang - 0.5), b.y - 14 * Math.sin(ang - 0.5));
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 14 * Math.cos(ang + 0.5), b.y - 14 * Math.sin(ang + 0.5));
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      els.ink.addEventListener("pointerdown", (e) => {
+        if (state.penOnly && e.pointerType !== "pen") return;
+        const pt = getPoint(e);
+        if (state.tool === "laser") {
+          laserTrail.push({ x: pt.x, y: pt.y, t: performance.now() });
+          return;
+        }
+        drawing = true;
+        startPt = pt;
+        state.history.push(els.ink.toDataURL("image/png"));
+        if (state.history.length > 25) state.history.shift();
+        snapshot = inkCtx.getImageData(0, 0, els.ink.width, els.ink.height);
+
+        if (["pen", "highlight", "eraser"].includes(state.tool)) {
+          inkCtx.save();
+          inkCtx.lineCap = "round";
+          inkCtx.lineJoin = "round";
+          if (state.tool === "eraser") {
+            inkCtx.globalCompositeOperation = "destination-out";
+            inkCtx.lineWidth = 24;
+          } else if (state.tool === "highlight") {
+            inkCtx.globalAlpha = 0.35;
+            inkCtx.strokeStyle = state.color;
+            inkCtx.lineWidth = 18;
+          } else {
+            inkCtx.strokeStyle = state.color;
+            inkCtx.lineWidth = Math.max(2, (e.pressure || 0.5) * 6);
+          }
+          inkCtx.beginPath();
+          inkCtx.moveTo(pt.x, pt.y);
+        }
+      });
+
+      els.ink.addEventListener("pointermove", (e) => {
+        const pt = getPoint(e);
+        if (state.tool === "laser") {
+          if (e.pointerType === "mouse" && !e.buttons) return;
+          laserTrail.push({ x: pt.x, y: pt.y, t: performance.now() });
+          return;
+        }
+        if (!drawing) return;
+        if (["line", "rect", "circle", "arrow"].includes(state.tool) && snapshot) {
+          inkCtx.putImageData(snapshot, 0, 0);
+          drawShape(inkCtx, state.tool, startPt, pt);
+        } else {
+          inkCtx.lineTo(pt.x, pt.y);
+          inkCtx.stroke();
+        }
+      });
+
+      function endStroke() {
+        if (!drawing) return;
+        drawing = false;
+        inkCtx.restore();
+        snapshot = null;
+        saveState();
+      }
+      els.ink.addEventListener("pointerup", endStroke);
+      els.ink.addEventListener("pointercancel", endStroke);
+
+      function renderLaserLoop(now) {
+        ovCtx.clearRect(0, 0, els.overlay.width, els.overlay.height);
+        laserTrail = laserTrail.filter(p => now - p.t < 2000);
+        for (const p of laserTrail) {
+          const alpha = 1 - (now - p.t) / 2000;
+          ovCtx.beginPath();
+          ovCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ovCtx.fillStyle = `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
+          ovCtx.fill();
+        }
+        requestAnimationFrame(renderLaserLoop);
+      }
+
+      function handleVoiceCommand(rawText) {
+        const text = (rawText || "").toLowerCase().trim();
+        if (!text) return;
+        const hasWake = WAKE_WORDS.some(w => new RegExp(`\\b${w}\\b`, "i").test(text));
+        const isUiCmd =
+          text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode") ||
+          text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") ||
+          text === "controls";
+
+        if (state.strictWake && !hasWake && !isUiCmd) return;
+
+        if (text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode")) {
+          setZen(true);
+        } else if (text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") || text === "controls") {
+          setZen(false);
+        } else if (text.includes("next")) {
+          goToSlide(state.currentIndex + 1);
+          showToast("Next Slide");
+        } else if (text.includes("prev") || text.includes("back")) {
+          goToSlide(state.currentIndex - 1);
+          showToast("Previous Slide");
+        } else if (text.includes("clear")) {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          saveState();
+          showToast("Cleared");
+        }
+      }
+
+      function toggleVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return showToast("Speech API not supported");
+        const btn = document.getElementById("btn-voice");
+        if (voiceActive && recognition) {
+          recognition.stop();
+          voiceActive = false;
+          btn.classList.remove("active");
+          return;
+        }
+        recognition = new SR();
+        recognition.continuous = true;
+        recognition.interimResults = false;
+        recognition.onresult = (ev) => {
+          const last = ev.results[ev.results.length - 1];
+          if (last && last[0]) handleVoiceCommand(last[0].transcript);
+        };
+        recognition.onerror = () => { voiceActive = false; btn.classList.remove("active"); };
+        recognition.start();
+        voiceActive = true;
+        btn.classList.add("active");
+        showToast("Voice Listening");
+      }
+
+      function formatTimer(sec) {
+        const m = String(Math.floor(Math.abs(sec) / 60)).padStart(2, "0");
+        const s = String(Math.abs(sec) % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+      setInterval(() => {
+        if (!state.timerRunning) return;
+        state.timerSec += state.timerDir === "UP" ? 1 : -1;
+        if (state.timerSec < 0) { state.timerSec = 0; state.timerRunning = false; }
+        els.timerDisplay.textContent = formatTimer(state.timerSec);
+      }, 1000);
+
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        btn.onclick = () => {
+          state.tool = btn.dataset.tool;
+          document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b === btn));
+        };
+      });
+      document.querySelectorAll(".swatch").forEach(sw => {
+        sw.onclick = () => { state.color = sw.dataset.color; showToast("Color Selected"); };
+      });
+      document.getElementById("btn-snap").onclick = (e) => {
+        state.snap = !state.snap;
+        e.currentTarget.classList.toggle("active", state.snap);
+      };
+      document.getElementById("btn-pen-only").onclick = (e) => {
+        state.penOnly = !state.penOnly;
+        e.currentTarget.classList.toggle("active", state.penOnly);
+      };
+      document.getElementById("btn-ink-text").onclick = () => {
+        const slide = state.slides[state.currentIndex];
+        slide.texts = slide.texts || [];
+        slide.texts.push({ x: 60, y: 60, text: "Tap to edit" });
+        renderTexts(slide);
+        saveState();
+      };
+      document.getElementById("btn-undo").onclick = () => {
+        const prev = state.history.pop();
+        if (!prev) return;
+        const img = new Image();
+        img.onload = () => {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          saveState();
+        };
+        img.src = prev;
+      };
+      document.getElementById("btn-clear").onclick = () => {
+        inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+        saveState();
+      };
+      document.getElementById("btn-prev").onclick = () => goToSlide(state.currentIndex - 1);
+      document.getElementById("btn-next").onclick = () => goToSlide(state.currentIndex + 1);
+      document.getElementById("btn-strip").onclick = () => els.strip.classList.toggle("open");
+      document.getElementById("btn-add-blank").onclick = () => {
+        state.slides.push({ bg: "blank", ink: "", texts: [] });
+        goToSlide(state.slides.length - 1);
+      };
+      document.getElementById("btn-add-grid").onclick = () => {
+        state.slides.push({ bg: "grid", ink: "", texts: [] });
+        goToSlide(state.slides.length - 1);
+      };
+      document.getElementById("file-import").onchange = (e) => {
+        Array.from(e.target.files || []).forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.slides.push({ bg: "blank", image: reader.result, ink: "", texts: [] });
+            goToSlide(state.slides.length - 1);
+          };
+          reader.readAsDataURL(file);
+        });
+      };
+      document.getElementById("btn-zen").onclick = () => setZen(!state.zen);
+      document.getElementById("zen-restore-pill").onclick = () => setZen(false);
+      document.getElementById("btn-theme").onclick = (e) => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        document.body.classList.toggle("light-mode", state.theme === "light");
+        e.currentTarget.textContent = state.theme === "light" ? "Dark" : "Light";
+        saveState();
+      };
+      document.getElementById("btn-voice").onclick = toggleVoice;
+      document.getElementById("btn-wake").onclick = (e) => {
+        state.strictWake = !state.strictWake;
+        e.currentTarget.textContent = state.strictWake ? "Wake: STRICT" : "Wake: ANY";
+        e.currentTarget.classList.toggle("active", state.strictWake);
+      };
+      document.getElementById("btn-gesture").onclick = async (e) => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          const vid = document.getElementById("cam-video");
+          vid.srcObject = stream;
+          await vid.play();
+          e.currentTarget.classList.add("active");
+          showToast("Camera Gesture Ready");
+        } catch (_) {
+          showToast("Camera permission denied");
+        }
+      };
+
+      document.getElementById("btn-remote").onclick = () => {
+        const baseUrl = window.location.href.split("?")[0];
+        const remoteUrl = `${baseUrl}?remote=${encodeURIComponent(state.roomCode)}`;
+        document.getElementById("qr-room-code").textContent = `ROOM: ${state.roomCode}`;
+        document.getElementById("qr-url-text").textContent = remoteUrl;
+        drawPairingMatrix(document.getElementById("qr-canvas"), remoteUrl);
+        els.remoteDialog.showModal();
+      };
+      document.getElementById("copy-remote-link").onclick = () => {
+        const url = document.getElementById("qr-url-text").textContent;
+        navigator.clipboard?.writeText(url).then(() => showToast("Remote URL Copied")).catch(() => {});
+      };
+      document.getElementById("open-remote-tab").onclick = () => {
+        const url = document.getElementById("qr-url-text").textContent;
+        window.open(url, "_blank");
+      };
+      document.getElementById("close-remote").onclick = () => els.remoteDialog.close();
+
+      document.getElementById("btn-backup").onclick = () => els.driveDialog.showModal();
+      document.getElementById("drive-connect-btn").onclick = connectAndSyncDrive;
+      document.getElementById("drive-json-btn").onclick = () => {
+        saveState();
+        const blob = new Blob([JSON.stringify(state.slides)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "mk-studio-backup.json";
+        a.click();
+        showToast("JSON Backup Downloaded");
+      };
+      document.getElementById("close-drive").onclick = () => els.driveDialog.close();
+
+      document.getElementById("btn-png").onclick = () => {
+        const a = document.createElement("a");
+        a.href = els.ink.toDataURL("image/png");
+        a.download = `slide-${state.currentIndex + 1}.png`;
+        a.click();
+      };
+      document.getElementById("btn-full").onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      };
+      document.getElementById("timer-toggle").onclick = (e) => {
+        state.timerRunning = !state.timerRunning;
+        e.currentTarget.textContent = state.timerRunning ? "Pause" : "Start";
+      };
+      document.getElementById("timer-reset").onclick = () => {
+        state.timerRunning = false;
+        state.timerSec = 0;
+        els.timerDisplay.textContent = "00:00";
+        document.getElementById("timer-toggle").textContent = "Start";
+      };
+      document.getElementById("timer-dir").onclick = (e) => {
+        state.timerDir = state.timerDir === "UP" ? "DOWN" : "UP";
+        if (state.timerDir === "DOWN" && state.timerSec === 0) state.timerSec = 600;
+        e.currentTarget.textContent = state.timerDir === "UP" ? "UP" : "CD";
+        els.timerDisplay.textContent = formatTimer(state.timerSec);
+      };
+      document.getElementById("btn-help").onclick = () => els.helpDialog.showModal();
+      document.getElementById("close-help").onclick = () => els.helpDialog.close();
+      document.getElementById("mode-deck").onclick = () => {
+        state.mode = "deck";
+        document.getElementById("mode-deck").classList.add("active");
+        document.getElementById("mode-board").classList.remove("active");
+      };
+      document.getElementById("mode-board").onclick = () => {
+        state.mode = "board";
+        document.getElementById("mode-board").classList.add("active");
+        document.getElementById("mode-deck").classList.remove("active");
+        applyBackground("grid");
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.zen) setZen(false);
+        if (e.key === "ArrowRight") goToSlide(state.currentIndex + 1);
+        if (e.key === "ArrowLeft") goToSlide(state.currentIndex - 1);
+      });
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (ev.data?.room !== state.roomCode) return;
+          if (ev.data.type === "next") goToSlide(state.currentIndex + 1);
+          if (ev.data.type === "prev") goToSlide(state.currentIndex - 1);
+          if (ev.data.type === "toggle-zen") setZen(!state.zen);
+          if (ev.data.type === "clear") {
+            inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+            saveState();
+          }
+        };
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadState();
+        document.body.classList.toggle("light-mode", state.theme === "light");
+        resizeCanvases();
+        renderSlide();
+        requestAnimationFrame(renderLaserLoop);
+      });
+      window.addEventListener("resize", resizeCanvases);
+    })();
+  </script>
+</body>
+</html>
