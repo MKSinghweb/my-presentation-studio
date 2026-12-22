@@ -532,6 +532,12 @@
         <button class="swatch" data-color="#10b981" style="background:#10b981" title="Green" type="button"></button>
         <button class="swatch" data-color="#0f172a" style="background:#0f172a" title="Black" type="button"></button>
       </div>
+      <div id="size-controls" style="display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:6px;width:54px;">
+        <span id="size-label" style="font-size:0.62rem;color:var(--accent-gold);font-weight:700;">S:6</span>
+        <input id="stroke-size" type="range" min="2" max="44" value="6" title="Pen / Highlighter / Eraser Size" style="width:52px;cursor:pointer;" />
+        <span id="alpha-label" style="font-size:0.62rem;color:var(--accent-cyan);font-weight:700;">H:25%</span>
+        <input id="hl-alpha" type="range" min="8" max="70" value="25" title="Highlighter Opacity" style="width:52px;cursor:pointer;" />
+      </div>
     </aside>
 
     <main id="stage-wrapper">
@@ -708,7 +714,7 @@
         return;
       }
 
-      const META_KEY = "mk_studio_meta_v6";
+      const META_KEY = "mk_studio_meta_v7";
       const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju", "एमके", "एम के", "सर", "बाबू", "जी", "काजू"];
 
       // IndexedDB helper for large PDF slides & multi-chapter storage
@@ -777,6 +783,10 @@
         zen: false,
         tool: "pen",
         color: "#f5b942",
+        penSize: 6,
+        hlSize: 22,
+        eraserSize: 28,
+        hlAlpha: 0.25,
         snap: true,
         penOnly: false,
         strictWake: true,
@@ -854,6 +864,44 @@
         els.activeDeckPill.textContent = `${state.className} • ${state.chapterName}`;
       }
 
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          }
+        }
+        return dp[m][n];
+      }
+
+      function universalHit(tokens, targets) {
+        return tokens.some(tok =>
+          targets.some(t => {
+            if (tok === t) return true;
+            if (t.length >= 4 && (tok.includes(t.slice(0, 3)) || t.includes(tok.slice(0, 3)))) return true;
+            return Math.min(tok.length, t.length) >= 3 && levenshtein(tok, t) <= 1;
+          })
+        );
+      }
+
+      function syncSizeSliders() {
+        const sizeEl = document.getElementById("stroke-size");
+        const sizeLbl = document.getElementById("size-label");
+        const alphaEl = document.getElementById("hl-alpha");
+        const alphaLbl = document.getElementById("alpha-label");
+        if (!sizeEl || !sizeLbl || !alphaEl || !alphaLbl) return;
+        const curVal = state.tool === "eraser" ? state.eraserSize : (state.tool === "highlight" ? state.hlSize : state.penSize);
+        sizeEl.value = String(curVal);
+        sizeLbl.textContent = (state.tool === "eraser" ? "E:" : (state.tool === "highlight" ? "H:" : "P:")) + curVal;
+        const pct = Math.round(state.hlAlpha * 100);
+        alphaEl.value = String(pct);
+        alphaLbl.textContent = `H:${pct}%`;
+      }
+
       function setTool(toolName, silent = false) {
         state.tool = toolName;
         document.querySelectorAll(".tool-btn").forEach(b => {
@@ -862,6 +910,7 @@
           b.setAttribute("aria-pressed", String(isMatch));
         });
         if (els.voiceHud) els.voiceHud.textContent = `OK: ${toolName}`;
+        syncSizeSliders();
         if (!silent) showToast(`Tool: ${toolName.toUpperCase()}`);
       }
 
@@ -1198,7 +1247,7 @@
         let y = h * 0.46;
         if (zone.includes("top")) y = h * 0.18;
         if (zone.includes("bottom")) y = h * 0.72;
-        inkCtx.globalAlpha = 0.28;
+        inkCtx.globalAlpha = state.hlAlpha;
         inkCtx.fillStyle = state.color;
         inkCtx.fillRect(w * 0.14, y, w * 0.72, h * 0.1);
         inkCtx.restore();
@@ -1554,14 +1603,15 @@ Content-Type: application/json
           inkCtx.lineJoin = "round";
           if (state.tool === "eraser") {
             inkCtx.globalCompositeOperation = "destination-out";
-            inkCtx.lineWidth = 24;
+            inkCtx.lineWidth = state.eraserSize;
           } else if (state.tool === "highlight") {
-            inkCtx.globalAlpha = 0.35;
+            inkCtx.globalAlpha = state.hlAlpha;
             inkCtx.strokeStyle = state.color;
-            inkCtx.lineWidth = 18;
+            inkCtx.lineWidth = state.hlSize;
           } else {
             inkCtx.strokeStyle = state.color;
-            inkCtx.lineWidth = Math.max(2, (e.pressure || 0.5) * 6);
+            const scale = state.penSize / 6;
+            inkCtx.lineWidth = Math.max(1.5, (e.pressure || 0.6) * 6 * scale);
           }
           inkCtx.beginPath();
           inkCtx.moveTo(pt.x, pt.y);
@@ -1813,6 +1863,38 @@ Content-Type: application/json
             saveState();
             showToast("Cleared");
           });
+        } else {
+          const tokens = cmdBody.split(/\s+/).filter(Boolean);
+          if (universalHit(tokens, ["grid", "grd", "rid"])) {
+            runDebouncedVoiceAction("add-grid", () => {
+              state.slides.push({ bg: "grid", ink: "", texts: [], image: "" });
+              goToSlide(state.slides.length - 1);
+              if (els.voiceHud) els.voiceHud.textContent = "OK: grid slide";
+              showToast("New Grid Slide");
+            });
+          } else if (universalHit(tokens, ["bigger", "larger", "thicker", "mota"])) {
+            runDebouncedVoiceAction("size-up", () => {
+              if (state.tool === "eraser") state.eraserSize = Math.min(60, state.eraserSize + 10);
+              else if (state.tool === "highlight") state.hlSize = Math.min(60, state.hlSize + 8);
+              else state.penSize = Math.min(28, state.penSize + 3);
+              syncSizeSliders();
+              showToast("Size Increased");
+            });
+          } else if (universalHit(tokens, ["smaller", "thinner", "patla"])) {
+            runDebouncedVoiceAction("size-down", () => {
+              if (state.tool === "eraser") state.eraserSize = Math.max(8, state.eraserSize - 10);
+              else if (state.tool === "highlight") state.hlSize = Math.max(10, state.hlSize - 8);
+              else state.penSize = Math.max(2, state.penSize - 2);
+              syncSizeSliders();
+              showToast("Size Decreased");
+            });
+          } else if (universalHit(tokens, ["light", "soft", "halka"])) {
+            runDebouncedVoiceAction("hl-soft", () => {
+              state.hlAlpha = 0.14;
+              syncSizeSliders();
+              showToast("Soft Highlighter (14%)");
+            });
+          }
         }
       }
 
@@ -2172,9 +2254,23 @@ Content-Type: application/json
         };
       }
 
+      document.getElementById("stroke-size").oninput = (e) => {
+        const v = Math.max(2, Math.min(60, Number(e.target.value) || 6));
+        if (state.tool === "eraser") state.eraserSize = v;
+        else if (state.tool === "highlight") state.hlSize = v;
+        else state.penSize = v;
+        syncSizeSliders();
+      };
+      document.getElementById("hl-alpha").oninput = (e) => {
+        const pct = Math.max(8, Math.min(70, Number(e.target.value) || 25));
+        state.hlAlpha = pct / 100;
+        syncSizeSliders();
+      };
+
       window.addEventListener("DOMContentLoaded", async () => {
         await loadState();
         setTheme(state.theme, true);
+        syncSizeSliders();
         resizeCanvases();
         renderSlide();
         requestAnimationFrame(renderLaserLoop);
