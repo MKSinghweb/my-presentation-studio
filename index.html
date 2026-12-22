@@ -10,12 +10,13 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg-app: #0b0e17;
       --bg-surface: #121726;
       --bg-surface-alt: #182034;
-      --bg-glass: rgba(15, 20, 35, 0.9);
+      --bg-glass: rgba(15, 20, 35, 0.92);
       --border-subtle: rgba(245, 185, 66, 0.28);
       --border-card: rgba(255, 255, 255, 0.12);
       --accent-gold: #f5b942;
@@ -149,6 +150,14 @@
 
     .pill.on { border-color: var(--accent-emerald); color: var(--accent-emerald); }
 
+    #voice-hud {
+      max-width: 165px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-color: rgba(34, 211, 238, 0.35);
+      color: var(--accent-cyan);
+    }
+
     #left-rail {
       grid-area: rail;
       display: flex;
@@ -183,6 +192,10 @@
       padding: 0;
       border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.35);
+    }
+    .swatch.active {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 1px;
     }
 
     #stage-wrapper {
@@ -227,7 +240,8 @@
     .ink-text-box {
       position: absolute;
       min-width: 120px;
-      padding: 6px 10px;
+      max-width: 72%;
+      padding: 6px 26px 6px 10px;
       border-radius: 8px;
       background: var(--bg-glass);
       border: 1px dashed var(--accent-gold);
@@ -237,6 +251,21 @@
       pointer-events: auto;
       cursor: move;
       user-select: text;
+      touch-action: none;
+    }
+
+    .note-del-btn {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      padding: 0 5px;
+      font-size: 0.68rem;
+      line-height: 1.3;
+      border-radius: 5px;
+      border: 1px solid var(--accent-rose);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--accent-rose);
+      cursor: pointer;
     }
 
     #bottom-dock {
@@ -379,15 +408,37 @@
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      max-width: 460px;
-      width: 92%;
+      max-width: 540px;
+      width: 94%;
       padding: 18px;
       box-shadow: var(--shadow-elevated);
     }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
 
     .modal-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
     .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+
+    .deck-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .deck-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-card);
+    }
+
+    .deck-item.current { border-color: var(--accent-gold); }
 
     #qr-box {
       display: flex;
@@ -434,6 +485,8 @@
     <header id="top-bar">
       <div class="brand-group">
         <span class="brand-badge"><img src="./icons/icon-192.png" alt="MK" />MK STUDIO</span>
+        <button id="btn-library" style="border-color:var(--accent-cyan);color:var(--accent-cyan);" type="button">Library</button>
+        <span id="active-deck-pill" class="pill">General • Default Deck</span>
         <button id="mode-deck" class="active" type="button">Pitch Deck</button>
         <button id="mode-board" type="button">Whiteboard</button>
       </div>
@@ -448,6 +501,7 @@
       <div class="status-group">
         <button id="btn-voice" type="button">Mic</button>
         <button id="btn-wake" class="active" type="button">Wake: STRICT</button>
+        <span id="voice-hud" class="pill" title="Live heard voice transcript">Voice: Idle</span>
         <button id="btn-gesture" type="button">Gesture</button>
         <button id="btn-install" style="display:none;border-color:var(--accent-cyan);color:var(--accent-cyan);" type="button">Install App</button>
         <span id="drive-pill" class="pill">Drive: Local</span>
@@ -471,10 +525,12 @@
       <button id="btn-undo" class="rail-btn" type="button">Undo</button>
       <button id="btn-clear" class="rail-btn" type="button">Clear</button>
       <div class="swatches" id="color-swatches">
-        <button class="swatch" data-color="#f5b942" style="background:#f5b942" type="button"></button>
-        <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" type="button"></button>
-        <button class="swatch" data-color="#22d3ee" style="background:#22d3ee" type="button"></button>
-        <button class="swatch" data-color="#fb7185" style="background:#fb7185" type="button"></button>
+        <button class="swatch active" data-color="#f5b942" style="background:#f5b942" title="Yellow / Gold" type="button"></button>
+        <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" title="White" type="button"></button>
+        <button class="swatch" data-color="#22d3ee" style="background:#22d3ee" title="Cyan / Blue" type="button"></button>
+        <button class="swatch" data-color="#fb7185" style="background:#fb7185" title="Red / Rose" type="button"></button>
+        <button class="swatch" data-color="#10b981" style="background:#10b981" title="Green" type="button"></button>
+        <button class="swatch" data-color="#0f172a" style="background:#0f172a" title="Black" type="button"></button>
       </div>
     </aside>
 
@@ -493,8 +549,8 @@
         <button id="btn-add-blank" type="button">+Blank</button>
         <button id="btn-add-grid" type="button">+Grid</button>
         <label style="display:inline-flex;align-items:center;cursor:pointer;">
-          <span class="pill">Import</span>
-          <input id="file-import" type="file" accept="image/*" multiple hidden />
+          <span class="pill" style="border-color:var(--accent-emerald);color:var(--accent-emerald);">Import PDF / Img</span>
+          <input id="file-import" type="file" accept="image/*,.pdf,application/pdf" multiple hidden />
         </label>
         <button id="btn-remove-media" type="button" style="border-color:var(--accent-rose);color:var(--accent-rose);">Remove Img</button>
         <button id="btn-delete-slide" type="button" style="border-color:var(--accent-rose);color:var(--accent-rose);">Del Slide</button>
@@ -510,7 +566,7 @@
         <button id="btn-remote" type="button">QR Remote</button>
         <button id="btn-backup" type="button">Drive Sync</button>
         <button id="btn-theme" type="button">Light</button>
-        <button id="btn-png" type="button">PNG</button>
+        <button id="btn-png" type="button" title="Export annotated slide with background & ink">Export PNG</button>
         <button id="btn-full" type="button">Full</button>
       </div>
     </footer>
@@ -537,6 +593,36 @@
   <div id="toast"></div>
   <video id="cam-video" playsinline muted hidden></video>
 
+  <!-- Class / Chapter Library Modal -->
+  <dialog id="library-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">Class & Chapter Folders (Offline Library)</h3>
+    <p style="font-size:0.78rem;color:var(--text-secondary);margin-top:0;">
+      Save NotebookLM / Google Slides PDFs & annotations in Class/Chapter folders so you don't have to re-import before every class.
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="modal-row" style="margin-bottom:0;">
+        <label style="font-size:0.74rem;">Class / Batch Folder</label>
+        <input id="lib-class-input" type="text" placeholder="e.g. Class 4 / UPSC / Pitch" />
+      </div>
+      <div class="modal-row" style="margin-bottom:0;">
+        <label style="font-size:0.74rem;">Chapter / Deck Name</label>
+        <input id="lib-chapter-input" type="text" placeholder="e.g. Ch-3 Natural Resources" />
+      </div>
+    </div>
+    <div class="modal-actions" style="justify-content:flex-start;">
+      <button id="lib-save-new-btn" class="active" type="button">+ Create & Save Current Deck</button>
+      <button id="lib-new-blank-btn" type="button">Start Fresh Blank Deck</button>
+    </div>
+    <div id="deck-list" class="deck-list"></div>
+    <div class="modal-actions">
+      <label style="display:inline-flex;align-items:center;cursor:pointer;">
+        <span class="pill">Import Deck (.json)</span>
+        <input id="deck-json-import" type="file" accept=".json,application/json" hidden />
+      </label>
+      <button id="close-library" type="button">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="remote-dialog">
     <h3 style="margin-top:0;color:var(--accent-gold);">Multi-Device QR Remote</h3>
     <div id="qr-box">
@@ -552,9 +638,9 @@
   </dialog>
 
   <dialog id="drive-dialog">
-    <h3 style="margin-top:0;color:var(--accent-gold);">Auto-Drive Backup & OAuth</h3>
+    <h3 style="margin-top:0;color:var(--accent-gold);">Auto-Drive Backup & Annotated Export</h3>
     <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:0;">
-      Enter your Google OAuth 2.0 Web Client ID (from Google Cloud Console) and optional target Folder ID to upload session snapshots straight to Drive.
+      Upload current Class/Chapter deck (with all slides & ink annotations) to Google Drive or download JSON backup.
     </p>
     <div class="modal-row">
       <label style="font-size:0.76rem;">Google OAuth Client ID</label>
@@ -566,26 +652,43 @@
     </div>
     <div class="modal-actions">
       <button id="drive-connect-btn" class="active" type="button">Connect & Upload Now</button>
-      <button id="drive-json-btn" type="button">Download JSON</button>
+      <button id="drive-json-btn" type="button">Download Annotated Deck (.json)</button>
       <button id="close-drive" type="button">Close</button>
     </div>
   </dialog>
 
   <dialog id="help-dialog">
-    <h3 style="margin-top:0;color:var(--accent-gold);">MK Studio — Quick Guide</h3>
-    <p style="font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">
-      <strong>Wake Words:</strong> MK, Sir, Babu, Ji, Kaju<br/>
-      <strong>Zen / UI Commands:</strong> "hide controls", "hide ui", "zen mode", "show controls", "show ui", "exit zen", "controls" (work with or without wake word).<br/>
-      <strong>Slide & File Commands:</strong> "next slide", "previous slide", "clear board", "delete slide", "remove image".<br/>
-      <strong>Install as App:</strong> Host on HTTPS (GitHub Pages / Netlify) and tap <em>Install App</em> or browser <em>Add to Home Screen</em>.
-    </p>
-    <button id="close-help" type="button">Close</button>
+    <h3 style="margin-top:0;color:var(--accent-gold);">MK Studio — Smart Voice & Teaching Guide</h3>
+    <div style="font-size:0.82rem;line-height:1.5;color:var(--text-secondary);max-height:62vh;overflow-y:auto;">
+      <p style="margin-top:0;"><strong>Wake Words:</strong> MK, Sir, Babu, Ji, Kaju (or toggle <em>Wake: ANY</em> for direct commands).</p>
+      <p><strong>1. Smart Annotation Tools (Voice):</strong><br/>
+      • <code>MK pen</code> / <code>MK highlighter</code> / <code>MK laser</code> / <code>MK eraser</code><br/>
+      • <code>MK arrow</code> / <code>MK box</code> / <code>MK circle</code> / <code>MK line</code><br/>
+      • <code>MK yellow</code> / <code>MK red</code> / <code>MK blue</code> / <code>MK green</code> / <code>MK white</code> / <code>MK black</code></p>
+      <p><strong>2. Hands-Free Laser Spotlight & Auto-Highlight:</strong><br/>
+      • <code>MK laser center</code> / <code>MK focus top</code> / <code>MK point bottom left</code> / <code>MK laser sweep</code><br/>
+      • <code>MK highlight top</code> / <code>MK highlight center</code> / <code>MK underline</code></p>
+      <p><strong>3. Dictate Sticky Note & Board Actions:</strong><br/>
+      • <code>MK note Article 32 is important</code> (adds a movable sticky note on slide)<br/>
+      • <code>MK undo</code> / <code>MK clear board</code> / <code>MK blank slide</code> / <code>MK grid slide</code></p>
+      <p style="margin-bottom:0;"><strong>4. Navigation, Media & Board Mode:</strong><br/>
+      • <code>MK next</code> / <code>MK previous</code> / <code>MK delete slide</code> / <code>MK remove image</code><br/>
+      • <code>MK light mode</code> / <code>MK dark mode</code> / <code>hide controls</code> / <code>show controls</code></p>
+    </div>
+    <div class="modal-actions">
+      <button id="close-help" type="button">Close</button>
+    </div>
   </dialog>
 
   <script>
     (() => {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -605,10 +708,70 @@
         return;
       }
 
-      const STORAGE_KEY = "mk_studio_pwa_state_v3";
+      const META_KEY = "mk_studio_meta_v5";
       const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju"];
 
+      // IndexedDB helper for large PDF slides & multi-chapter storage
+      const IDB_NAME = "mk_studio_library_db";
+      const IDB_STORE = "decks";
+      function openLibraryDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGetAllDecks() {
+        const db = await openLibraryDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGetDeck(id) {
+        const db = await openLibraryDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbPutDeck(deckObj) {
+        const db = await openLibraryDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          const req = tx.objectStore(IDB_STORE).put(deckObj);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbDeleteDeck(id) {
+        const db = await openLibraryDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          const req = tx.objectStore(IDB_STORE).delete(id);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
       const state = {
+        deckId: "default-deck",
+        className: "General",
+        chapterName: "Default Deck",
         mode: "deck",
         theme: "dark",
         zen: false,
@@ -637,12 +800,15 @@
         textLayer: document.getElementById("ink-text-layer"),
         strip: document.getElementById("slide-strip"),
         pageCount: document.getElementById("page-count"),
+        activeDeckPill: document.getElementById("active-deck-pill"),
         timerDisplay: document.getElementById("timer-display"),
+        voiceHud: document.getElementById("voice-hud"),
         drivePill: document.getElementById("drive-pill"),
         toast: document.getElementById("toast"),
         helpDialog: document.getElementById("help-dialog"),
         remoteDialog: document.getElementById("remote-dialog"),
-        driveDialog: document.getElementById("drive-dialog")
+        driveDialog: document.getElementById("drive-dialog"),
+        libraryDialog: document.getElementById("library-dialog")
       };
 
       const inkCtx = els.ink.getContext("2d");
@@ -652,11 +818,16 @@
       let startPt = null;
       let snapshot = null;
       let laserTrail = [];
+      let activeSpotlight = null; // { x, y, r, until }
       let recognition = null;
       let voiceActive = false;
       let voiceRestartTimer = null;
       let lastVoiceCmd = { key: "", at: 0 };
       let deferredInstallPrompt = null;
+      let gestureTimer = null;
+      let gestureStream = null;
+      let prevFrameLuma = null;
+      let lastGestureAt = 0;
 
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
@@ -676,56 +847,112 @@
         els.toast.textContent = msg;
         els.toast.classList.add("show");
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => els.toast.classList.remove("show"), 1900);
+        showToast._t = setTimeout(() => els.toast.classList.remove("show"), 2000);
       }
 
-      function saveState() {
+      function updateDeckPill() {
+        els.activeDeckPill.textContent = `${state.className} • ${state.chapterName}`;
+      }
+
+      function setTool(toolName, silent = false) {
+        state.tool = toolName;
+        document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b.dataset.tool === toolName));
+        if (!silent) showToast(`Tool: ${toolName.toUpperCase()}`);
+      }
+
+      function setColor(hex, label = "", silent = false) {
+        state.color = hex;
+        document.querySelectorAll(".swatch").forEach(s => s.classList.toggle("active", s.dataset.color.toLowerCase() === hex.toLowerCase()));
+        if (!silent) showToast(`Color: ${label || hex}`);
+      }
+
+      function setTheme(mode, silent = false) {
+        state.theme = mode === "light" ? "light" : "dark";
+        document.body.classList.toggle("light-mode", state.theme === "light");
+        document.getElementById("btn-theme").textContent = state.theme === "light" ? "Dark" : "Light";
+        saveState();
+        if (!silent) showToast(state.theme === "light" ? "Light Board" : "Dark Board");
+      }
+
+      async function saveState() {
         try {
           const slide = state.slides[state.currentIndex];
-          if (slide) slide.ink = els.ink.toDataURL("image/png");
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          if (slide && els.ink.width > 0 && els.ink.height > 0) {
+            slide.ink = els.ink.toDataURL("image/png");
+          }
+          localStorage.setItem(META_KEY, JSON.stringify({
+            deckId: state.deckId,
             mode: state.mode,
             theme: state.theme,
             snap: state.snap,
             penOnly: state.penOnly,
             strictWake: state.strictWake,
-            slides: state.slides,
-            currentIndex: state.currentIndex,
             driveClientId: state.driveClientId,
             driveFolderId: state.driveFolderId
           }));
+          await idbPutDeck({
+            id: state.deckId,
+            className: state.className,
+            chapterName: state.chapterName,
+            slides: state.slides,
+            currentIndex: state.currentIndex,
+            updatedAt: Date.now()
+          });
         } catch (_) {}
       }
 
-      function loadState() {
+      async function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("mk_studio_pwa_state_v2");
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          Object.assign(state, parsed);
-          if (!Array.isArray(state.slides) || !state.slides.length) {
-            state.slides = [{ bg: "blank", ink: "", texts: [], image: "" }];
+          const metaRaw = localStorage.getItem(META_KEY) || localStorage.getItem("mk_studio_meta_v4");
+          if (metaRaw) {
+            const meta = JSON.parse(metaRaw);
+            Object.assign(state, meta);
+            document.getElementById("drive-client-id").value = state.driveClientId || "";
+            document.getElementById("drive-folder-id").value = state.driveFolderId || "";
           }
-          state.currentIndex = Math.min(Math.max(0, state.currentIndex || 0), state.slides.length - 1);
-          document.getElementById("drive-client-id").value = state.driveClientId || "";
-          document.getElementById("drive-folder-id").value = state.driveFolderId || "";
+          let deck = await idbGetDeck(state.deckId);
+          if (!deck) {
+            const legacyRaw = localStorage.getItem("mk_studio_pwa_state_v3") || localStorage.getItem("mk_studio_pwa_state_v2");
+            if (legacyRaw) {
+              const parsed = JSON.parse(legacyRaw);
+              deck = {
+                id: "default-deck",
+                className: "General",
+                chapterName: "Default Deck",
+                slides: parsed.slides || [{ bg: "blank", ink: "", texts: [], image: "" }],
+                currentIndex: parsed.currentIndex || 0
+              };
+            }
+          }
+          if (deck) {
+            state.deckId = deck.id;
+            state.className = deck.className || "General";
+            state.chapterName = deck.chapterName || "Default Deck";
+            state.slides = (Array.isArray(deck.slides) && deck.slides.length)
+              ? deck.slides
+              : [{ bg: "blank", ink: "", texts: [], image: "" }];
+            state.currentIndex = Math.min(Math.max(0, deck.currentIndex || 0), state.slides.length - 1);
+          }
+          updateDeckPill();
         } catch (_) {}
       }
 
       function resizeCanvases() {
         const rect = els.stage.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        const prevInk = els.ink.toDataURL("image/png");
+        const prevInk = els.ink.width > 0 ? els.ink.toDataURL("image/png") : "";
         [els.ink, els.overlay].forEach(c => {
           c.width = Math.round(rect.width);
           c.height = Math.round(rect.height);
         });
-        const img = new Image();
-        img.onload = () => {
-          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
-          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
-        };
-        img.src = prevInk;
+        if (prevInk) {
+          const img = new Image();
+          img.onload = () => {
+            inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+            inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          };
+          img.src = prevInk;
+        }
       }
 
       function applyBackground(type) {
@@ -740,16 +967,64 @@
 
       function renderTexts(slide) {
         els.textLayer.innerHTML = "";
-        (slide.texts || []).forEach((item) => {
+        (slide.texts || []).forEach((item, idx) => {
           const box = document.createElement("div");
           box.className = "ink-text-box";
           box.contentEditable = "true";
           box.textContent = item.text || "Note";
           box.style.left = (item.x || 40) + "px";
           box.style.top = (item.y || 40) + "px";
-          box.addEventListener("input", () => { item.text = box.textContent; saveState(); });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "note-del-btn";
+          delBtn.contentEditable = "false";
+          delBtn.textContent = "✕";
+          delBtn.title = "Remove note";
+          delBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            slide.texts.splice(idx, 1);
+            renderTexts(slide);
+            saveState();
+          };
+          box.appendChild(delBtn);
+
+          // Drag support for sticky notes
+          let dragStart = null;
+          box.addEventListener("pointerdown", (ev) => {
+            if (ev.target === delBtn) return;
+            dragStart = { x: ev.clientX - (item.x || 40), y: ev.clientY - (item.y || 40) };
+          });
+          window.addEventListener("pointermove", (ev) => {
+            if (!dragStart) return;
+            item.x = Math.max(8, Math.min(els.stage.clientWidth - 90, ev.clientX - dragStart.x));
+            item.y = Math.max(8, Math.min(els.stage.clientHeight - 40, ev.clientY - dragStart.y));
+            box.style.left = item.x + "px";
+            box.style.top = item.y + "px";
+          });
+          window.addEventListener("pointerup", () => {
+            if (dragStart) { dragStart = null; saveState(); }
+          });
+
+          box.addEventListener("input", () => {
+            const raw = Array.from(box.childNodes)
+              .filter(n => n.nodeType === Node.TEXT_NODE)
+              .map(n => n.textContent)
+              .join("");
+            item.text = raw;
+            saveState();
+          });
           els.textLayer.appendChild(box);
         });
+      }
+
+      function addStickyNote(text, x = 60, y = 60) {
+        const slide = state.slides[state.currentIndex];
+        slide.texts = slide.texts || [];
+        const offset = (slide.texts.length % 5) * 28;
+        slide.texts.push({ x: x + offset, y: y + offset, text: text || "Tap to edit" });
+        renderTexts(slide);
+        saveState();
       }
 
       function renderSlide() {
@@ -767,6 +1042,29 @@
         }
         renderTexts(slide);
         renderStrip();
+      }
+
+      function undoLastStroke() {
+        const prev = state.history.pop();
+        if (!prev) {
+          showToast("Nothing to undo");
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          saveState();
+          showToast("Undone");
+        };
+        img.src = prev;
+      }
+
+      function pushHistory() {
+        if (els.ink.width > 0 && els.ink.height > 0) {
+          state.history.push(els.ink.toDataURL("image/png"));
+          if (state.history.length > 30) state.history.shift();
+        }
       }
 
       function deleteSlideAt(idx) {
@@ -795,7 +1093,7 @@
         slide.image = "";
         renderSlide();
         saveState();
-        showToast("Imported image removed");
+        showToast("Imported slide image removed");
       }
 
       function renderStrip() {
@@ -844,6 +1142,238 @@
         showToast(state.zen ? "Zen Mode ON" : "Controls Visible");
       }
 
+      // Voice-controlled Laser Spotlight & Sweep
+      function triggerVoiceLaser(zone) {
+        const w = els.overlay.width || 1280;
+        const h = els.overlay.height || 720;
+        setTool("laser", true);
+        if (zone === "sweep") {
+          const steps = 28;
+          for (let i = 0; i <= steps; i++) {
+            setTimeout(() => {
+              laserTrail.push({
+                x: w * 0.15 + (w * 0.7 * i) / steps,
+                y: h * 0.5 + Math.sin(i * 0.4) * 14,
+                t: performance.now()
+              });
+            }, i * 25);
+          }
+          showToast("Laser Sweep");
+          return;
+        }
+        let x = w * 0.5, y = h * 0.5;
+        if (zone.includes("top")) y = h * 0.24;
+        if (zone.includes("bottom")) y = h * 0.76;
+        if (zone.includes("left")) x = w * 0.24;
+        if (zone.includes("right")) x = w * 0.76;
+        activeSpotlight = { x, y, r: Math.min(w, h) * 0.14, until: performance.now() + 4500 };
+        laserTrail.push({ x, y, t: performance.now() });
+        showToast(`Spotlight: ${zone.toUpperCase()}`);
+      }
+
+      // Voice-controlled Smart Auto-Highlight / Underline
+      function triggerVoiceHighlight(zone) {
+        const w = els.ink.width || 1280;
+        const h = els.ink.height || 720;
+        pushHistory();
+        inkCtx.save();
+        if (zone === "underline") {
+          inkCtx.strokeStyle = state.color;
+          inkCtx.lineWidth = 5;
+          inkCtx.lineCap = "round";
+          inkCtx.beginPath();
+          inkCtx.moveTo(w * 0.2, h * 0.55);
+          inkCtx.lineTo(w * 0.8, h * 0.55);
+          inkCtx.stroke();
+          inkCtx.restore();
+          saveState();
+          showToast("Underlined");
+          return;
+        }
+        let y = h * 0.46;
+        if (zone.includes("top")) y = h * 0.18;
+        if (zone.includes("bottom")) y = h * 0.72;
+        inkCtx.globalAlpha = 0.28;
+        inkCtx.fillStyle = state.color;
+        inkCtx.fillRect(w * 0.14, y, w * 0.72, h * 0.1);
+        inkCtx.restore();
+        saveState();
+        showToast(`Highlighted (${zone})`);
+      }
+
+      // Direct PDF rendering (NotebookLM / Google Slides PDF export)
+      async function importPdfFile(file) {
+        if (!window.pdfjsLib) {
+          showToast("PDF engine loading... check internet once");
+          return;
+        }
+        showToast(`Rendering ${file.name}...`);
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const total = pdfDoc.numPages;
+
+        if (
+          state.slides.length === 1 &&
+          !state.slides[0].image &&
+          !state.slides[0].ink &&
+          (!state.slides[0].texts || !state.slides[0].texts.length)
+        ) {
+          state.slides = [];
+        }
+
+        const startIdx = state.slides.length;
+        for (let pageNum = 1; pageNum <= total; pageNum++) {
+          const page = await pdfDoc.getPage(pageNum);
+          const viewport = page.getViewport({ scale: 1.6 });
+          const tempCanvas = document.createElement("canvas");
+          tempCanvas.width = Math.round(viewport.width);
+          tempCanvas.height = Math.round(viewport.height);
+          const ctx = tempCanvas.getContext("2d");
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const imgData = tempCanvas.toDataURL("image/jpeg", 0.9);
+          state.slides.push({ bg: "blank", image: imgData, ink: "", texts: [] });
+          showToast(`Imported PDF page ${pageNum} / ${total}`);
+        }
+
+        state.currentIndex = startIdx;
+        renderSlide();
+        await saveState();
+        showToast(`Loaded ${total} slides from PDF!`);
+      }
+
+      // Export current slide with background + ink + text notes merged into one PNG
+      async function exportMergedAnnotatedPng() {
+        const slide = state.slides[state.currentIndex];
+        const w = els.ink.width || 1280;
+        const h = els.ink.height || 720;
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext("2d");
+
+        ctx.fillStyle = state.theme === "light" ? "#ffffff" : "#121726";
+        ctx.fillRect(0, 0, w, h);
+
+        if (slide.bg === "grid") {
+          ctx.strokeStyle = state.theme === "light" ? "rgba(15,23,42,0.11)" : "rgba(255,255,255,0.08)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        }
+
+        if (slide.image) {
+          await new Promise((resolve) => {
+            const bgImg = new Image();
+            bgImg.onload = () => {
+              const scale = Math.min(w / bgImg.width, h / bgImg.height);
+              const dw = bgImg.width * scale;
+              const dh = bgImg.height * scale;
+              ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+              resolve();
+            };
+            bgImg.onerror = resolve;
+            bgImg.src = slide.image;
+          });
+        }
+
+        ctx.drawImage(els.ink, 0, 0, w, h);
+
+        (slide.texts || []).forEach((item) => {
+          const tx = item.x || 40;
+          const ty = item.y || 40;
+          const label = item.text || "";
+          if (!label) return;
+          ctx.font = "600 16px system-ui, sans-serif";
+          const pad = 8;
+          const tw = ctx.measureText(label).width + pad * 2;
+          ctx.fillStyle = "rgba(15, 20, 35, 0.85)";
+          ctx.fillRect(tx, ty, tw, 30);
+          ctx.strokeStyle = "#f5b942";
+          ctx.strokeRect(tx, ty, tw, 30);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(label, tx + pad, ty + 20);
+        });
+
+        const a = document.createElement("a");
+        a.href = out.toDataURL("image/png");
+        a.download = `${state.chapterName.replace(/[^a-z0-9_-]/gi, "_")}-slide-${state.currentIndex + 1}.png`;
+        a.click();
+        showToast("Annotated PNG Exported!");
+      }
+
+      async function renderLibraryModal() {
+        const listEl = document.getElementById("deck-list");
+        listEl.innerHTML = "<div style='font-size:0.78rem;color:var(--text-muted);'>Loading folders...</div>";
+        const decks = await idbGetAllDecks();
+        decks.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        listEl.innerHTML = "";
+
+        if (!decks.length) {
+          listEl.innerHTML = "<div style='font-size:0.78rem;color:var(--text-muted);'>No saved folders yet.</div>";
+          return;
+        }
+
+        decks.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "deck-item" + (d.id === state.deckId ? " current" : "");
+          const info = document.createElement("div");
+          info.innerHTML = `<strong style="font-size:0.82rem;color:var(--accent-gold);">${d.className || "General"}</strong> — <span style="font-size:0.82rem;">${d.chapterName || "Untitled"}</span><div style="font-size:0.7rem;color:var(--text-muted);">${(d.slides || []).length} slides</div>`;
+          row.appendChild(info);
+
+          const btns = document.createElement("div");
+          btns.style.display = "flex";
+          btns.style.gap = "6px";
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.textContent = d.id === state.deckId ? "Active" : "Open";
+          if (d.id === state.deckId) openBtn.classList.add("active");
+          openBtn.onclick = async () => {
+            await saveState();
+            const full = await idbGetDeck(d.id);
+            if (!full) return;
+            state.deckId = full.id;
+            state.className = full.className || "General";
+            state.chapterName = full.chapterName || "Untitled";
+            state.slides = full.slides?.length ? full.slides : [{ bg: "blank", ink: "", texts: [], image: "" }];
+            state.currentIndex = Math.min(full.currentIndex || 0, state.slides.length - 1);
+            updateDeckPill();
+            renderSlide();
+            await saveState();
+            els.libraryDialog.close();
+            showToast(`Opened: ${state.chapterName}`);
+          };
+          btns.appendChild(openBtn);
+
+          if (d.id !== "default-deck") {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.style.borderColor = "var(--accent-rose)";
+            delBtn.style.color = "var(--accent-rose)";
+            delBtn.textContent = "Delete";
+            delBtn.onclick = async () => {
+              await idbDeleteDeck(d.id);
+              if (state.deckId === d.id) {
+                state.deckId = "default-deck";
+                state.className = "General";
+                state.chapterName = "Default Deck";
+                state.slides = [{ bg: "blank", ink: "", texts: [], image: "" }];
+                state.currentIndex = 0;
+                updateDeckPill();
+                renderSlide();
+                await saveState();
+              }
+              renderLibraryModal();
+              showToast("Folder deleted");
+            };
+            btns.appendChild(delBtn);
+          }
+
+          row.appendChild(btns);
+          listEl.appendChild(row);
+        });
+      }
+
       function drawPairingMatrix(canvas, text) {
         const ctx = canvas.getContext("2d");
         const size = canvas.width;
@@ -884,9 +1414,10 @@
       }
 
       async function uploadToGoogleDrive(token, folderId) {
-        saveState();
+        await saveState();
+        const safeTitle = `${state.className}-${state.chapterName}`.replace(/[^a-z0-9_-]/gi, "_");
         const metadata = {
-          name: `MK-Studio-Session-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+          name: `MK-Studio-${safeTitle}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
           mimeType: "application/json"
         };
         if (folderId) metadata.parents = [folderId.trim()];
@@ -903,7 +1434,12 @@ Content-Type: application/json; charset=UTF-8
 Content-Type: application/json
 
 ` +
-          JSON.stringify({ exportedAt: new Date().toISOString(), slides: state.slides }) +
+          JSON.stringify({
+            exportedAt: new Date().toISOString(),
+            className: state.className,
+            chapterName: state.chapterName,
+            slides: state.slides
+          }) +
           `
 --${boundary}--`;
 
@@ -1004,8 +1540,7 @@ Content-Type: application/json
         }
         drawing = true;
         startPt = pt;
-        state.history.push(els.ink.toDataURL("image/png"));
-        if (state.history.length > 25) state.history.shift();
+        pushHistory();
         snapshot = inkCtx.getImageData(0, 0, els.ink.width, els.ink.height);
 
         if (["pen", "highlight", "eraser"].includes(state.tool)) {
@@ -1057,27 +1592,54 @@ Content-Type: application/json
 
       function renderLaserLoop(now) {
         ovCtx.clearRect(0, 0, els.overlay.width, els.overlay.height);
+
+        // Render active voice spotlight ring if active
+        if (activeSpotlight && now < activeSpotlight.until) {
+          const remain = (activeSpotlight.until - now) / 4500;
+          ovCtx.save();
+          ovCtx.beginPath();
+          ovCtx.arc(activeSpotlight.x, activeSpotlight.y, activeSpotlight.r, 0, Math.PI * 2);
+          ovCtx.fillStyle = `rgba(245, 185, 66, ${(0.14 * remain).toFixed(2)})`;
+          ovCtx.fill();
+          ovCtx.lineWidth = 3;
+          ovCtx.strokeStyle = `rgba(251, 113, 133, ${(0.9 * remain).toFixed(2)})`;
+          ovCtx.stroke();
+          ovCtx.restore();
+        } else {
+          activeSpotlight = null;
+        }
+
         laserTrail = laserTrail.filter(p => now - p.t < 2000);
         for (const p of laserTrail) {
           const alpha = 1 - (now - p.t) / 2000;
           ovCtx.beginPath();
-          ovCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ovCtx.arc(p.x, p.y, 8, 0, Math.PI * 2);
           ovCtx.fillStyle = `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
           ovCtx.fill();
         }
         requestAnimationFrame(renderLaserLoop);
       }
 
-      function runDebouncedVoiceAction(key, fn) {
+      function runDebouncedVoiceAction(key, fn, cooldown = 850) {
         const now = Date.now();
-        if (lastVoiceCmd.key === key && now - lastVoiceCmd.at < 900) return;
+        if (lastVoiceCmd.key === key && now - lastVoiceCmd.at < cooldown) return;
         lastVoiceCmd = { key, at: now };
         fn();
       }
 
-      function handleVoiceCommand(rawText) {
+      function stripWakeWords(text) {
+        let cleaned = text;
+        for (const w of WAKE_WORDS) {
+          cleaned = cleaned.replace(new RegExp(`^\s*${w}\b[,:]?\s*`, "i"), "");
+        }
+        return cleaned.trim();
+      }
+
+      function handleVoiceCommand(rawText, isFinal = false) {
         const text = (rawText || "").toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim();
         if (!text) return;
+        els.voiceHud.textContent = `Heard: ${text}`;
+
         const hasWake = WAKE_WORDS.some(w => new RegExp(`\b${w}\b`, "i").test(text));
         const isUiCmd =
           text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode") ||
@@ -1086,7 +1648,129 @@ Content-Type: application/json
 
         if (state.strictWake && !hasWake && !isUiCmd) return;
 
-        if (text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode")) {
+        const cmdBody = stripWakeWords(text);
+
+        // 1. Dictation sticky note (wait for final transcript so full sentence is captured)
+        const noteMatch = cmdBody.match(/^(?:note|write|likho|sticky)\s+(.+)$/i);
+        if (noteMatch) {
+          if (isFinal) {
+            const noteText = noteMatch[1].trim();
+            if (noteText) {
+              runDebouncedVoiceAction("note-" + noteText, () => {
+                addStickyNote(noteText);
+                showToast(`Note added: ${noteText}`);
+              }, 1200);
+            }
+          }
+          return;
+        }
+
+        // 2. Smart Voice Laser Spotlight & Sweep
+        if (cmdBody.includes("laser sweep") || cmdBody.includes("sweep laser")) {
+          runDebouncedVoiceAction("laser-sweep", () => triggerVoiceLaser("sweep"));
+          return;
+        }
+        if (
+          cmdBody.includes("laser center") || cmdBody.includes("focus center") ||
+          cmdBody.includes("focus top") || cmdBody.includes("laser top") ||
+          cmdBody.includes("focus bottom") || cmdBody.includes("laser bottom") ||
+          cmdBody.includes("point left") || cmdBody.includes("point right") ||
+          cmdBody.includes("laser left") || cmdBody.includes("laser right")
+        ) {
+          runDebouncedVoiceAction("laser-spot-" + cmdBody, () => triggerVoiceLaser(cmdBody));
+          return;
+        }
+
+        // 3. Smart Auto-Highlight / Underline on Slide
+        if (cmdBody.includes("highlight top") || cmdBody.includes("highlight center") || cmdBody.includes("highlight bottom")) {
+          runDebouncedVoiceAction("hi-box-" + cmdBody, () => triggerVoiceHighlight(cmdBody));
+          return;
+        }
+        if (cmdBody.includes("underline")) {
+          runDebouncedVoiceAction("underline", () => triggerVoiceHighlight("underline"));
+          return;
+        }
+
+        // 4. Annotation Tool Switching
+        if (/(pen|kalam)/.test(cmdBody) && !cmdBody.includes("only")) {
+          runDebouncedVoiceAction("tool-pen", () => setTool("pen"));
+          return;
+        }
+        if (/(highlighter|highlight|hilite)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-highlight", () => setTool("highlight"));
+          return;
+        }
+        if (/(laser|pointer|leger)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-laser", () => setTool("laser"));
+          return;
+        }
+        if (/(eraser|erase|rubber|mitao)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-eraser", () => setTool("eraser"));
+          return;
+        }
+        if (/(arrow|teer)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-arrow", () => setTool("arrow"));
+          return;
+        }
+        if (/(rectangle|rect|box|dabba)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-rect", () => setTool("rect"));
+          return;
+        }
+        if (/(circle|gola|round)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-circle", () => setTool("circle"));
+          return;
+        }
+        if (/(line|rekha)/.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-line", () => setTool("line"));
+          return;
+        }
+
+        // 5. Color Switching
+        if (/(yellow|gold|peela)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-yellow", () => setColor("#f5b942", "Yellow"));
+          return;
+        }
+        if (/(red|rose|laal)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-red", () => setColor("#fb7185", "Red"));
+          return;
+        }
+        if (/(blue|cyan|neela)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-cyan", () => setColor("#22d3ee", "Cyan"));
+          return;
+        }
+        if (/(green|hara)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-green", () => setColor("#10b981", "Green"));
+          return;
+        }
+        if (/(white|safed)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-white", () => setColor("#f8fafc", "White"));
+          return;
+        }
+        if (/(black|kaala)/.test(cmdBody)) {
+          runDebouncedVoiceAction("col-black", () => setColor("#0f172a", "Black"));
+          return;
+        }
+
+        // 6. Undo, Board Mode, Slide Creation, Navigation & Zen
+        if (/(undo|wapas)/.test(cmdBody)) {
+          runDebouncedVoiceAction("undo", undoLastStroke);
+        } else if (cmdBody.includes("light mode") || cmdBody.includes("light board") || cmdBody.includes("white board")) {
+          runDebouncedVoiceAction("theme-light", () => setTheme("light"));
+        } else if (cmdBody.includes("dark mode") || cmdBody.includes("dark board") || cmdBody.includes("black board")) {
+          runDebouncedVoiceAction("theme-dark", () => setTheme("dark"));
+        } else if (cmdBody.includes("blank slide") || cmdBody.includes("new slide") || cmdBody.includes("add slide")) {
+          runDebouncedVoiceAction("add-blank", () => {
+            state.slides.push({ bg: "blank", ink: "", texts: [], image: "" });
+            goToSlide(state.slides.length - 1);
+            showToast("New Blank Slide");
+          });
+        } else if (cmdBody.includes("grid slide") || cmdBody.includes("grid page")) {
+          runDebouncedVoiceAction("add-grid", () => {
+            state.slides.push({ bg: "grid", ink: "", texts: [], image: "" });
+            goToSlide(state.slides.length - 1);
+            showToast("New Grid Slide");
+          });
+        } else if (text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode")) {
           runDebouncedVoiceAction("zen-on", () => setZen(true));
         } else if (text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") || text === "controls") {
           runDebouncedVoiceAction("zen-off", () => setZen(false));
@@ -1100,6 +1784,7 @@ Content-Type: application/json
           runDebouncedVoiceAction("prev", () => { goToSlide(state.currentIndex - 1); showToast("Previous Slide"); });
         } else if (text.includes("clear") || text.includes("saaf")) {
           runDebouncedVoiceAction("clear", () => {
+            pushHistory();
             inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
             saveState();
             showToast("Cleared");
@@ -1107,7 +1792,7 @@ Content-Type: application/json
         }
       }
 
-      function scheduleVoiceRestart(delayMs = 220) {
+      function scheduleVoiceRestart(delayMs = 200) {
         clearTimeout(voiceRestartTimer);
         if (!voiceActive) return;
         voiceRestartTimer = setTimeout(() => {
@@ -1125,6 +1810,7 @@ Content-Type: application/json
           clearTimeout(voiceRestartTimer);
           try { recognition && recognition.stop(); } catch (_) {}
           btn.classList.remove("active");
+          els.voiceHud.textContent = "Voice: Off";
           showToast("Voice Off");
           return;
         }
@@ -1132,34 +1818,95 @@ Content-Type: application/json
         recognition.lang = "en-IN";
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 2;
+        recognition.maxAlternatives = 3;
 
         recognition.onresult = (ev) => {
           for (let i = ev.resultIndex; i < ev.results.length; i++) {
-            const alt = ev.results[i][0];
-            if (alt && alt.transcript) handleVoiceCommand(alt.transcript);
+            const res = ev.results[i];
+            if (res && res[0] && res[0].transcript) {
+              handleVoiceCommand(res[0].transcript, Boolean(res.isFinal));
+            }
           }
         };
         recognition.onerror = (ev) => {
           if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
             voiceActive = false;
             btn.classList.remove("active");
+            els.voiceHud.textContent = "Voice: Blocked";
             showToast("Mic permission blocked");
             return;
           }
-          scheduleVoiceRestart(350);
+          scheduleVoiceRestart(300);
         };
         recognition.onend = () => {
-          if (voiceActive) scheduleVoiceRestart(180);
+          if (voiceActive) scheduleVoiceRestart(160);
         };
 
         try {
           recognition.start();
           voiceActive = true;
           btn.classList.add("active");
-          showToast("Voice Listening (Fast Mode)");
+          els.voiceHud.textContent = "Voice: Listening...";
+          showToast("Smart Voice Ready");
         } catch (_) {
           showToast("Mic start failed");
+        }
+      }
+
+      // Webcam Air-Gesture Slide Navigation (hand wave left/right)
+      async function toggleGesture(btn) {
+        if (gestureStream) {
+          clearInterval(gestureTimer);
+          gestureStream.getTracks().forEach(t => t.stop());
+          gestureStream = null;
+          prevFrameLuma = null;
+          btn.classList.remove("active");
+          showToast("Gesture Off");
+          return;
+        }
+        try {
+          gestureStream = await navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 }, audio: false });
+          const vid = document.getElementById("cam-video");
+          vid.srcObject = gestureStream;
+          await vid.play();
+          btn.classList.add("active");
+          showToast("Wave Hand Left/Right for Slides");
+
+          const probe = document.createElement("canvas");
+          probe.width = 32;
+          probe.height = 24;
+          const pCtx = probe.getContext("2d", { willReadFrequently: true });
+
+          gestureTimer = setInterval(() => {
+            if (!gestureStream || vid.readyState < 2) return;
+            pCtx.drawImage(vid, 0, 0, 32, 24);
+            const data = pCtx.getImageData(0, 0, 32, 24).data;
+            const cur = new Float32Array(32 * 24);
+            let sumX = 0, motionCount = 0;
+            for (let i = 0; i < 32 * 24; i++) {
+              const luma = (data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 3;
+              cur[i] = luma;
+              if (prevFrameLuma && Math.abs(luma - prevFrameLuma[i]) > 34) {
+                sumX += (i % 32);
+                motionCount++;
+              }
+            }
+            prevFrameLuma = cur;
+            const now = Date.now();
+            if (motionCount > 55 && now - lastGestureAt > 1300) {
+              const avgX = sumX / motionCount;
+              lastGestureAt = now;
+              if (avgX < 12) {
+                goToSlide(state.currentIndex + 1);
+                showToast("Gesture: Next Slide");
+              } else if (avgX > 20) {
+                goToSlide(state.currentIndex - 1);
+                showToast("Gesture: Prev Slide");
+              }
+            }
+          }, 140);
+        } catch (_) {
+          showToast("Camera permission denied");
         }
       }
 
@@ -1176,13 +1923,10 @@ Content-Type: application/json
       }, 1000);
 
       document.querySelectorAll(".tool-btn").forEach(btn => {
-        btn.onclick = () => {
-          state.tool = btn.dataset.tool;
-          document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b === btn));
-        };
+        btn.onclick = () => setTool(btn.dataset.tool, true);
       });
       document.querySelectorAll(".swatch").forEach(sw => {
-        sw.onclick = () => { state.color = sw.dataset.color; showToast("Color Selected"); };
+        sw.onclick = () => setColor(sw.dataset.color, sw.title || "");
       });
       document.getElementById("btn-snap").onclick = (e) => {
         state.snap = !state.snap;
@@ -1192,25 +1936,10 @@ Content-Type: application/json
         state.penOnly = !state.penOnly;
         e.currentTarget.classList.toggle("active", state.penOnly);
       };
-      document.getElementById("btn-ink-text").onclick = () => {
-        const slide = state.slides[state.currentIndex];
-        slide.texts = slide.texts || [];
-        slide.texts.push({ x: 60, y: 60, text: "Tap to edit" });
-        renderTexts(slide);
-        saveState();
-      };
-      document.getElementById("btn-undo").onclick = () => {
-        const prev = state.history.pop();
-        if (!prev) return;
-        const img = new Image();
-        img.onload = () => {
-          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
-          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
-          saveState();
-        };
-        img.src = prev;
-      };
+      document.getElementById("btn-ink-text").onclick = () => addStickyNote("Tap to edit");
+      document.getElementById("btn-undo").onclick = undoLastStroke;
       document.getElementById("btn-clear").onclick = () => {
+        pushHistory();
         inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
         saveState();
       };
@@ -1227,43 +1956,104 @@ Content-Type: application/json
       };
       document.getElementById("btn-remove-media").onclick = removeImportedImage;
       document.getElementById("btn-delete-slide").onclick = () => deleteSlideAt(state.currentIndex);
-      document.getElementById("file-import").onchange = (e) => {
-        Array.from(e.target.files || []).forEach(file => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            state.slides.push({ bg: "blank", image: reader.result, ink: "", texts: [] });
-            goToSlide(state.slides.length - 1);
-          };
-          reader.readAsDataURL(file);
-        });
+
+      document.getElementById("file-import").onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const file of files) {
+          if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+            await importPdfFile(file);
+          } else {
+            await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                state.slides.push({ bg: "blank", image: reader.result, ink: "", texts: [] });
+                goToSlide(state.slides.length - 1);
+                resolve();
+              };
+              reader.onerror = resolve;
+              reader.readAsDataURL(file);
+            });
+          }
+        }
         e.target.value = "";
       };
+
+      // Library modal actions
+      document.getElementById("btn-library").onclick = () => {
+        document.getElementById("lib-class-input").value = state.className;
+        document.getElementById("lib-chapter-input").value = state.chapterName;
+        renderLibraryModal();
+        els.libraryDialog.showModal();
+      };
+      document.getElementById("lib-save-new-btn").onclick = async () => {
+        const cls = document.getElementById("lib-class-input").value.trim() || "General";
+        const ch = document.getElementById("lib-chapter-input").value.trim() || `Chapter ${Date.now()}`;
+        const newId = `${cls.toLowerCase().replace(/[^a-z0-9]+/g, "-")}_${ch.toLowerCase().replace(/[^a-z0-9]+/g, "-")}_${Date.now()}`;
+        state.deckId = newId;
+        state.className = cls;
+        state.chapterName = ch;
+        updateDeckPill();
+        await saveState();
+        renderLibraryModal();
+        showToast(`Saved to ${cls} • ${ch}`);
+      };
+      document.getElementById("lib-new-blank-btn").onclick = async () => {
+        const cls = document.getElementById("lib-class-input").value.trim() || "General";
+        const ch = document.getElementById("lib-chapter-input").value.trim() || "New Lecture";
+        const newId = `deck_${Date.now()}`;
+        state.deckId = newId;
+        state.className = cls;
+        state.chapterName = ch;
+        state.slides = [{ bg: "blank", ink: "", texts: [], image: "" }];
+        state.currentIndex = 0;
+        updateDeckPill();
+        renderSlide();
+        await saveState();
+        renderLibraryModal();
+        showToast(`Created blank folder: ${ch}`);
+      };
+      document.getElementById("deck-json-import").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const importedSlides = Array.isArray(parsed) ? parsed : parsed.slides;
+            if (!Array.isArray(importedSlides) || !importedSlides.length) {
+              showToast("Invalid deck JSON");
+              return;
+            }
+            state.deckId = `imported_${Date.now()}`;
+            state.className = parsed.className || "Imported";
+            state.chapterName = parsed.chapterName || file.name.replace(/\.json$/i, "");
+            state.slides = importedSlides;
+            state.currentIndex = 0;
+            updateDeckPill();
+            renderSlide();
+            await saveState();
+            renderLibraryModal();
+            showToast("Annotated Deck Imported!");
+          } catch (_) {
+            showToast("Failed to read JSON");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      };
+      document.getElementById("close-library").onclick = () => els.libraryDialog.close();
+
       document.getElementById("btn-zen").onclick = () => setZen(!state.zen);
       document.getElementById("zen-restore-pill").onclick = () => setZen(false);
-      document.getElementById("btn-theme").onclick = (e) => {
-        state.theme = state.theme === "dark" ? "light" : "dark";
-        document.body.classList.toggle("light-mode", state.theme === "light");
-        e.currentTarget.textContent = state.theme === "light" ? "Dark" : "Light";
-        saveState();
-      };
+      document.getElementById("btn-theme").onclick = () => setTheme(state.theme === "dark" ? "light" : "dark");
       document.getElementById("btn-voice").onclick = toggleVoice;
       document.getElementById("btn-wake").onclick = (e) => {
         state.strictWake = !state.strictWake;
         e.currentTarget.textContent = state.strictWake ? "Wake: STRICT" : "Wake: ANY";
         e.currentTarget.classList.toggle("active", state.strictWake);
+        showToast(state.strictWake ? "Wake Word Required" : "Any Direct Command Mode");
       };
-      document.getElementById("btn-gesture").onclick = async (e) => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          const vid = document.getElementById("cam-video");
-          vid.srcObject = stream;
-          await vid.play();
-          e.currentTarget.classList.add("active");
-          showToast("Camera Gesture Ready");
-        } catch (_) {
-          showToast("Camera permission denied");
-        }
-      };
+      document.getElementById("btn-gesture").onclick = (e) => toggleGesture(e.currentTarget);
 
       document.getElementById("btn-remote").onclick = () => {
         const baseUrl = window.location.href.split("?")[0];
@@ -1285,23 +2075,23 @@ Content-Type: application/json
 
       document.getElementById("btn-backup").onclick = () => els.driveDialog.showModal();
       document.getElementById("drive-connect-btn").onclick = connectAndSyncDrive;
-      document.getElementById("drive-json-btn").onclick = () => {
-        saveState();
-        const blob = new Blob([JSON.stringify(state.slides)], { type: "application/json" });
+      document.getElementById("drive-json-btn").onclick = async () => {
+        await saveState();
+        const safeName = `${state.className}-${state.chapterName}`.replace(/[^a-z0-9_-]/gi, "_");
+        const blob = new Blob([JSON.stringify({
+          className: state.className,
+          chapterName: state.chapterName,
+          slides: state.slides
+        })], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "mk-studio-backup.json";
+        a.download = `MK-Studio-${safeName}.json`;
         a.click();
-        showToast("JSON Backup Downloaded");
+        showToast("Annotated Deck JSON Downloaded");
       };
       document.getElementById("close-drive").onclick = () => els.driveDialog.close();
 
-      document.getElementById("btn-png").onclick = () => {
-        const a = document.createElement("a");
-        a.href = els.ink.toDataURL("image/png");
-        a.download = `slide-${state.currentIndex + 1}.png`;
-        a.click();
-      };
+      document.getElementById("btn-png").onclick = exportMergedAnnotatedPng;
       document.getElementById("btn-full").onclick = () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
         else document.exitFullscreen?.().catch(() => {});
@@ -1337,9 +2127,11 @@ Content-Type: application/json
       };
 
       window.addEventListener("keydown", (e) => {
+        if (document.activeElement?.isContentEditable || document.activeElement?.tagName === "INPUT") return;
         if (e.key === "Escape" && state.zen) setZen(false);
         if (e.key === "ArrowRight") goToSlide(state.currentIndex + 1);
         if (e.key === "ArrowLeft") goToSlide(state.currentIndex - 1);
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") undoLastStroke();
       });
 
       if (channel) {
@@ -1349,15 +2141,16 @@ Content-Type: application/json
           if (ev.data.type === "prev") goToSlide(state.currentIndex - 1);
           if (ev.data.type === "toggle-zen") setZen(!state.zen);
           if (ev.data.type === "clear") {
+            pushHistory();
             inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
             saveState();
           }
         };
       }
 
-      window.addEventListener("DOMContentLoaded", () => {
-        loadState();
-        document.body.classList.toggle("light-mode", state.theme === "light");
+      window.addEventListener("DOMContentLoaded", async () => {
+        await loadState();
+        setTheme(state.theme, true);
         resizeCanvases();
         renderSlide();
         requestAnimationFrame(renderLaserLoop);
