@@ -492,6 +492,53 @@
       border-radius: 999px;
       padding: 4px 10px;
     }
+  
+    #left-rail {
+      width: 64px;
+      gap: 4px;
+      padding: 6px 4px;
+      backdrop-filter: blur(14px);
+    }
+    .rail-btn {
+      width: 54px;
+      min-height: 40px;
+      padding: 4px 2px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .rail-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .rail-btn:hover {
+      border-color: rgba(245, 185, 66, 0.45);
+      color: #f8fafc;
+    }
+    .rail-btn.active {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.25), rgba(34, 211, 238, 0.14));
+      border-color: rgba(245, 185, 66, 0.85);
+      color: #fef3c7;
+      box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.25);
+    }
+    #top-bar, #bottom-dock {
+      backdrop-filter: blur(14px);
+    }
+    #top-bar button, #bottom-dock button {
+      border-radius: 9px;
+      transition: all 0.15s ease;
+    }
   </style>
 </head>
 <body>
@@ -525,19 +572,19 @@
     </header>
 
     <aside id="left-rail">
-      <button class="rail-btn tool-btn active" data-tool="pen" type="button">Pen</button>
-      <button class="rail-btn tool-btn" data-tool="highlight" type="button">Hi-lite</button>
-      <button class="rail-btn tool-btn" data-tool="eraser" type="button">Erase</button>
-      <button class="rail-btn tool-btn" data-tool="laser" type="button">Laser</button>
-      <button class="rail-btn tool-btn" data-tool="line" type="button">Line</button>
-      <button class="rail-btn tool-btn" data-tool="rect" type="button">Rect</button>
-      <button class="rail-btn tool-btn" data-tool="circle" type="button">Circle</button>
-      <button class="rail-btn tool-btn" data-tool="arrow" type="button">Arrow</button>
-      <button id="btn-snap" class="rail-btn active" type="button">Snap</button>
-      <button id="btn-pen-only" class="rail-btn" type="button">PenOnly</button>
-      <button id="btn-ink-text" class="rail-btn" type="button">Ink→Txt</button>
-      <button id="btn-undo" class="rail-btn" type="button">Undo</button>
-      <button id="btn-clear" class="rail-btn" type="button">Clear</button>
+      <button class="rail-btn tool-btn active" data-tool="pen" title="Pen" aria-label="Pen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg><span>Pen</span></button>
+      <button class="rail-btn tool-btn" data-tool="highlight" title="Highlighter" aria-label="Highlighter" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l-6 6v3h3l6-6"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>Hi</span></button>
+      <button class="rail-btn tool-btn" data-tool="eraser" title="Eraser" aria-label="Eraser" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0L21 10.8a2 2 0 0 1 0 2.8L15 20"/></svg><span>Erase</span></button>
+      <button class="rail-btn tool-btn" data-tool="laser" title="Laser Pointer" aria-label="Laser" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Laser</span></button>
+      <button class="rail-btn tool-btn" data-tool="line" title="Line" aria-label="Line" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/></svg><span>Line</span></button>
+      <button class="rail-btn tool-btn" data-tool="rect" title="Rectangle" aria-label="Rectangle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/></svg><span>Rect</span></button>
+      <button class="rail-btn tool-btn" data-tool="circle" title="Circle" aria-label="Circle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg><span>Circle</span></button>
+      <button class="rail-btn tool-btn" data-tool="arrow" title="Arrow" aria-label="Arrow" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg><span>Arrow</span></button>
+      <button id="btn-snap" class="rail-btn active" title="Shape Snap" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg><span>Snap</span></button>
+      <button id="btn-pen-only" class="rail-btn" title="S Pen Only" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>Stylus</span></button>
+      <button id="btn-ink-text" class="rail-btn" title="Sticky Note" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7l7-7V5a2 2 0 0 0-2-2z"/><polyline points="14 21 14 14 21 14"/></svg><span>Note</span></button>
+      <button id="btn-undo" class="rail-btn" title="Undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span>Undo</span></button>
+      <button id="btn-clear" class="rail-btn" title="Clear Board" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Clear</span></button>
       <div class="swatches" id="color-swatches">
         <button class="swatch active" data-color="#f5b942" style="background:#f5b942" title="Yellow / Gold" type="button"></button>
         <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" title="White" type="button"></button>
@@ -728,7 +775,7 @@
         return;
       }
 
-      const META_KEY = "mk_studio_meta_v9";
+      const META_KEY = "mk_studio_meta_v10";
       const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju", "एमके", "एम के", "सर", "बाबू", "जी", "काजू"];
 
       // IndexedDB helper for large PDF slides & multi-chapter storage
