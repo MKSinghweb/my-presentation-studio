@@ -728,7 +728,7 @@
         return;
       }
 
-      const META_KEY = "mk_studio_meta_v8";
+      const META_KEY = "mk_studio_meta_v9";
       const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju", "एमके", "एम के", "सर", "बाबू", "जी", "काजू"];
 
       // IndexedDB helper for large PDF slides & multi-chapter storage
@@ -1691,10 +1691,16 @@ Content-Type: application/json
         requestAnimationFrame(renderLaserLoop);
       }
 
-      function runDebouncedVoiceAction(key, fn, cooldown = 850) {
+      let lastSlideNavAt = 0;
+      let lastVoiceTranscript = "";
+      let lastVoiceTranscriptAt = 0;
+
+      function runDebouncedVoiceAction(key, fn, cooldown = 1500) {
         const now = Date.now();
         if (lastVoiceCmd.key === key && now - lastVoiceCmd.at < cooldown) return;
+        if ((key === "next" || key === "prev") && now - lastSlideNavAt < 1400) return;
         lastVoiceCmd = { key, at: now };
+        if (key === "next" || key === "prev") lastSlideNavAt = now;
         fn();
       }
 
@@ -1945,9 +1951,14 @@ Content-Type: application/json
         recognition.onresult = (ev) => {
           for (let i = ev.resultIndex; i < ev.results.length; i++) {
             const res = ev.results[i];
-            if (res && res[0] && res[0].transcript) {
-              handleVoiceCommand(res[0].transcript, Boolean(res.isFinal));
-            }
+            const transcript = res && res[0] && res[0].transcript ? res[0].transcript.trim() : "";
+            if (!transcript) continue;
+            const norm = transcript.toLowerCase().replace(/\s+/g, " ");
+            const now = Date.now();
+            if (norm === lastVoiceTranscript && now - lastVoiceTranscriptAt < 900 && !res.isFinal) continue;
+            lastVoiceTranscript = norm;
+            lastVoiceTranscriptAt = now;
+            handleVoiceCommand(transcript, Boolean(res.isFinal));
           }
         };
         recognition.onerror = (ev) => {
