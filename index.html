@@ -708,8 +708,8 @@
         return;
       }
 
-      const META_KEY = "mk_studio_meta_v5";
-      const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju"];
+      const META_KEY = "mk_studio_meta_v6";
+      const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju", "एमके", "एम के", "सर", "बाबू", "जी", "काजू"];
 
       // IndexedDB helper for large PDF slides & multi-chapter storage
       const IDB_NAME = "mk_studio_library_db";
@@ -856,7 +856,12 @@
 
       function setTool(toolName, silent = false) {
         state.tool = toolName;
-        document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b.dataset.tool === toolName));
+        document.querySelectorAll(".tool-btn").forEach(b => {
+          const isMatch = b.dataset.tool === toolName;
+          b.classList.toggle("active", isMatch);
+          b.setAttribute("aria-pressed", String(isMatch));
+        });
+        if (els.voiceHud) els.voiceHud.textContent = `OK: ${toolName}`;
         if (!silent) showToast(`Tool: ${toolName.toUpperCase()}`);
       }
 
@@ -903,7 +908,7 @@
 
       async function loadState() {
         try {
-          const metaRaw = localStorage.getItem(META_KEY) || localStorage.getItem("mk_studio_meta_v4");
+          const metaRaw = localStorage.getItem(META_KEY) || localStorage.getItem("mk_studio_meta_v5") || localStorage.getItem("mk_studio_meta_v4");
           if (metaRaw) {
             const meta = JSON.parse(metaRaw);
             Object.assign(state, meta);
@@ -1630,17 +1635,23 @@ Content-Type: application/json
       function stripWakeWords(text) {
         let cleaned = text;
         for (const w of WAKE_WORDS) {
-          cleaned = cleaned.replace(new RegExp(`^\s*${w}\b[,:]?\s*`, "i"), "");
+          cleaned = cleaned.replace(new RegExp(`(^|\\s)${w}(?=\\s|[,:]|$)`, "gi"), " ");
         }
-        return cleaned.trim();
+        return cleaned.replace(/\s+/g, " ").trim();
+      }
+
+      function cleanCommandBody(text) {
+        let cleaned = stripWakeWords(text);
+        cleaned = cleaned.replace(/(^|\s)(select|choose|switch to|switch|use|tool|mode|please|karo|karna|lagao|chuno)(?=\s|$)/gi, " ");
+        return cleaned.replace(/\s+/g, " ").trim();
       }
 
       function handleVoiceCommand(rawText, isFinal = false) {
-        const text = (rawText || "").toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim();
+        const text = (rawText || "").toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
         if (!text) return;
         els.voiceHud.textContent = `Heard: ${text}`;
 
-        const hasWake = WAKE_WORDS.some(w => new RegExp(`\b${w}\b`, "i").test(text));
+        const hasWake = WAKE_WORDS.some(w => new RegExp(`(^|\\s)${w}(?=\\s|$)`, "i").test(text));
         const isUiCmd =
           text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode") ||
           text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") ||
@@ -1648,7 +1659,7 @@ Content-Type: application/json
 
         if (state.strictWake && !hasWake && !isUiCmd) return;
 
-        const cmdBody = stripWakeWords(text);
+        const cmdBody = cleanCommandBody(text);
 
         // 1. Dictation sticky note (wait for final transcript so full sentence is captured)
         const noteMatch = cmdBody.match(/^(?:note|write|likho|sticky)\s+(.+)$/i);
@@ -1658,6 +1669,7 @@ Content-Type: application/json
             if (noteText) {
               runDebouncedVoiceAction("note-" + noteText, () => {
                 addStickyNote(noteText);
+                els.voiceHud.textContent = `OK: note`;
                 showToast(`Note added: ${noteText}`);
               }, 1200);
             }
@@ -1667,7 +1679,10 @@ Content-Type: application/json
 
         // 2. Smart Voice Laser Spotlight & Sweep
         if (cmdBody.includes("laser sweep") || cmdBody.includes("sweep laser")) {
-          runDebouncedVoiceAction("laser-sweep", () => triggerVoiceLaser("sweep"));
+          runDebouncedVoiceAction("laser-sweep", () => {
+            triggerVoiceLaser("sweep");
+            els.voiceHud.textContent = "OK: laser sweep";
+          });
           return;
         }
         if (
@@ -1677,50 +1692,59 @@ Content-Type: application/json
           cmdBody.includes("point left") || cmdBody.includes("point right") ||
           cmdBody.includes("laser left") || cmdBody.includes("laser right")
         ) {
-          runDebouncedVoiceAction("laser-spot-" + cmdBody, () => triggerVoiceLaser(cmdBody));
+          runDebouncedVoiceAction("laser-spot-" + cmdBody, () => {
+            triggerVoiceLaser(cmdBody);
+            els.voiceHud.textContent = "OK: spotlight";
+          });
           return;
         }
 
         // 3. Smart Auto-Highlight / Underline on Slide
         if (cmdBody.includes("highlight top") || cmdBody.includes("highlight center") || cmdBody.includes("highlight bottom")) {
-          runDebouncedVoiceAction("hi-box-" + cmdBody, () => triggerVoiceHighlight(cmdBody));
+          runDebouncedVoiceAction("hi-box-" + cmdBody, () => {
+            triggerVoiceHighlight(cmdBody);
+            els.voiceHud.textContent = "OK: highlight box";
+          });
           return;
         }
         if (cmdBody.includes("underline")) {
-          runDebouncedVoiceAction("underline", () => triggerVoiceHighlight("underline"));
+          runDebouncedVoiceAction("underline", () => {
+            triggerVoiceHighlight("underline");
+            els.voiceHud.textContent = "OK: underline";
+          });
           return;
         }
 
-        // 4. Annotation Tool Switching
-        if (/(pen|kalam)/.test(cmdBody) && !cmdBody.includes("only")) {
-          runDebouncedVoiceAction("tool-pen", () => setTool("pen"));
-          return;
-        }
-        if (/(highlighter|highlight|hilite)/.test(cmdBody)) {
-          runDebouncedVoiceAction("tool-highlight", () => setTool("highlight"));
-          return;
-        }
-        if (/(laser|pointer|leger)/.test(cmdBody)) {
-          runDebouncedVoiceAction("tool-laser", () => setTool("laser"));
-          return;
-        }
-        if (/(eraser|erase|rubber|mitao)/.test(cmdBody)) {
+        // 4. Annotation Tool Switching (supports "select pen", "select highlighter", Hindi & English)
+        if (/(^|\s)(eraser|erase|rubber|इरेज़र|रबर|मिटाओ)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("tool-eraser", () => setTool("eraser"));
           return;
         }
-        if (/(arrow|teer)/.test(cmdBody)) {
+        if (/(^|\s)(highlighter|highlight|hilite|हाइलाइटर)(?=\s|$)/i.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-highlight", () => setTool("highlight"));
+          return;
+        }
+        if (/(^|\s)(laser|pointer|leger|लेज़र)(?=\s|$)/i.test(cmdBody)) {
+          runDebouncedVoiceAction("tool-laser", () => setTool("laser"));
+          return;
+        }
+        if (/(^|\s)(pen|kalam|पेन|कलम)(?=\s|$)/i.test(cmdBody) && !cmdBody.includes("only")) {
+          runDebouncedVoiceAction("tool-pen", () => setTool("pen"));
+          return;
+        }
+        if (/(^|\s)(arrow|teer|तीर)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("tool-arrow", () => setTool("arrow"));
           return;
         }
-        if (/(rectangle|rect|box|dabba)/.test(cmdBody)) {
+        if (/(^|\s)(rectangle|rect|box|dabba|बॉक्स)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("tool-rect", () => setTool("rect"));
           return;
         }
-        if (/(circle|gola|round)/.test(cmdBody)) {
+        if (/(^|\s)(circle|gola|round|गोला)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("tool-circle", () => setTool("circle"));
           return;
         }
-        if (/(line|rekha)/.test(cmdBody)) {
+        if (/(^|\s)(line|rekha|लाइन)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("tool-line", () => setTool("line"));
           return;
         }

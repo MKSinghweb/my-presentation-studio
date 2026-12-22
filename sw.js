@@ -1,4 +1,4 @@
-const CACHE_NAME = "mk-studio-pwa-v5";
+const CACHE_NAME = "mk-studio-pwa-v6";
 const ASSETS = [
   "./",
   "./index.html",
