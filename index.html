@@ -4,1088 +4,1366 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0e17" />
-  <title>MK Studio — Smart Classroom & Presentation</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MK Studio — Presentation & Teaching Suite</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <style>
     :root {
-      --bg: #0b0e17;
-      --panel: rgba(18, 24, 38, 0.88);
-      --glass: rgba(56, 189, 248, 0.08);
-      --border: rgba(245, 185, 66, 0.28);
-      --cyan-border: rgba(56, 189, 248, 0.35);
-      --gold: #f5b942;
-      --gold-soft: rgba(245, 185, 66, 0.16);
-      --cyan: #38bdf8;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --danger: #f87171;
-      --ok: #34d399;
+      --bg-app: #0b0e17;
+      --bg-surface: #121726;
+      --bg-surface-alt: #182034;
+      --bg-glass: rgba(15, 20, 35, 0.9);
+      --border-subtle: rgba(245, 185, 66, 0.28);
+      --border-card: rgba(255, 255, 255, 0.12);
+      --accent-gold: #f5b942;
+      --accent-gold-dim: rgba(245, 185, 66, 0.16);
+      --accent-emerald: #10b981;
+      --accent-cyan: #22d3ee;
+      --accent-rose: #fb7185;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --grid-line: rgba(255, 255, 255, 0.08);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    body.light-mode {
+      --bg-app: #e2e8f0;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(217, 119, 6, 0.36);
+      --border-card: rgba(15, 23, 42, 0.12);
+      --accent-gold: #d97706;
+      --accent-gold-dim: rgba(217, 119, 6, 0.12);
+      --accent-emerald: #059669;
+      --accent-cyan: #0284c7;
+      --accent-rose: #e11d48;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --shadow-elevated: 0 14px 36px rgba(15, 23, 42, 0.14);
+      --grid-line: rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    }
-    .app { display: flex; flex-direction: column; width: 100%; height: 100%; position: relative; }
-
-    /* Top Bar */
-    .topbar {
-      height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
-      background: var(--panel); backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border); z-index: 30; gap: 8px; transition: transform .25s ease, opacity .25s ease;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .3px; }
-    .badge-mk {
-      background: linear-gradient(135deg, #f5b942, #d97706); color: #0b0e17;
-      font-weight: 800; padding: 3px 8px; border-radius: 8px; font-size: 13px;
-    }
-    .group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .group::-webkit-scrollbar { display: none; }
-
-    button, select {
-      background: rgba(255,255,255,0.06); color: var(--text);
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
-      padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-      transition: background .15s, border-color .15s, transform .1s;
-    }
-    button:active { transform: scale(0.96); }
-    button.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
-    button.cyan-active { background: rgba(56,189,248,0.18); border-color: var(--cyan); color: var(--cyan); }
-    button.danger { border-color: rgba(248,113,113,0.45); color: #fca5a5; }
-    button.danger:hover { background: rgba(248,113,113,0.18); }
-
-    /* Workspace */
-    .stage-wrap {
-      flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
-      overflow: hidden; background: radial-gradient(circle at top right, rgba(56,189,248,0.08), transparent 45%), #070a12;
-    }
-    .slide-stage {
-      width: min(96vw, calc((100vh - 130px) * 16 / 9));
-      height: min(calc(100vh - 130px), calc(96vw * 9 / 16));
-      max-width: 100%; max-height: 100%;
-      position: relative; border-radius: 16px; overflow: hidden;
-      background: #101626; border: 1px solid var(--border);
-      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
-    }
-    .zen-mode .slide-stage {
-      width: 100vw; height: 100vh; border-radius: 0; border: none;
-    }
-    .zen-mode .topbar, .zen-mode .dock, .zen-mode .left-rail {
-      opacity: 0; pointer-events: none; transform: translateY(-12px);
-    }
-    .zen-exit-pill {
-      position: fixed; top: 12px; right: 12px; z-index: 60; display: none;
-      background: rgba(11,14,23,0.85); border: 1px solid var(--gold); color: var(--gold);
-    }
-    .zen-mode .zen-exit-pill { display: inline-flex; }
-
-    /* Slide layers */
-    .bg-layer {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      background-size: contain; background-position: center; background-repeat: no-repeat;
-      pointer-events: none; z-index: 1;
-    }
-    .board-grid {
-      background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .board-ruled {
-      background-image: linear-gradient(rgba(56,189,248,0.16) 1px, transparent 1px);
-      background-size: 100% 34px;
-    }
-    .board-light { background-color: #f8fafc !important; color: #0f172a; }
-
-    .slide-content {
-      position: absolute; inset: 0; z-index: 2; padding: 36px 48px;
-      display: flex; flex-direction: column; justify-content: center;
-      pointer-events: auto;
-    }
-    .slide-title {
-      font-size: clamp(22px, 3.2vw, 40px); font-weight: 800; color: var(--gold);
-      outline: none; margin-bottom: 14px; line-height: 1.2;
-    }
-    .board-light .slide-title { color: #b45309; }
-    .slide-body {
-      font-size: clamp(15px, 1.9vw, 24px); line-height: 1.55; color: #e2e8f0;
-      outline: none; white-space: pre-wrap; max-width: 90%;
-    }
-    .board-light .slide-body { color: #1e293b; }
-    .slide-content.has-image .slide-title,
-    .slide-content.has-image .slide-body {
-      text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
     }
 
-    /* Ink & Laser Canvases */
-    canvas.layer {
-      position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none;
-    }
-    #inkCanvas { z-index: 4; }
-    #laserCanvas { z-index: 5; pointer-events: none; }
-
-    /* Draggable Ink->Text Boxes */
-    .text-notes-layer { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-    .sticky-note {
-      position: absolute; min-width: 140px; max-width: 340px;
-      background: rgba(15, 23, 42, 0.9); border: 1.5px solid var(--cyan);
-      color: #f8fafc; border-radius: 10px; padding: 8px 28px 8px 10px;
-      font-size: 16px; font-weight: 600; pointer-events: auto; cursor: move;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-    }
-    .sticky-note .note-text { outline: none; cursor: text; }
-    .sticky-note .del-note {
-      position: absolute; top: 4px; right: 5px; padding: 1px 6px;
-      font-size: 11px; border-radius: 6px; border: none; background: rgba(248,113,113,0.25); color: #fecaca;
+    #app {
+      display: grid;
+      grid-template-rows: 52px 1fr 64px;
+      grid-template-columns: 64px 1fr;
+      grid-template-areas:
+        "top top"
+        "rail stage"
+        "dock dock";
+      width: 100vw;
+      height: 100vh;
     }
 
-    /* Left Rail */
-    .left-rail {
-      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
-      display: flex; flex-direction: column; gap: 6px; z-index: 25;
-      background: var(--panel); padding: 8px; border-radius: 14px;
-      border: 1px solid var(--border); backdrop-filter: blur(12px);
+    #top-bar {
+      grid-area: top;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-card);
+      backdrop-filter: blur(12px);
+      z-index: 40;
+      overflow-x: auto;
     }
+
+    .brand-group, .status-group, .timer-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent-gold);
+      letter-spacing: 0.03em;
+      padding-right: 4px;
+    }
+
+    .brand-badge img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+
+    button, select, input[type="text"] {
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-card);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    input[type="text"] {
+      cursor: text;
+      user-select: text;
+      width: 100%;
+    }
+
+    button.active, button[aria-pressed="true"] {
+      border-color: var(--accent-gold);
+      background: var(--accent-gold-dim);
+      color: var(--accent-gold);
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill.on { border-color: var(--accent-emerald); color: var(--accent-emerald); }
+
+    #left-rail {
+      grid-area: rail;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 4px;
+      background: var(--bg-glass);
+      border-right: 1px solid var(--border-card);
+      overflow-y: auto;
+      z-index: 30;
+    }
+
+    .rail-btn {
+      width: 52px;
+      padding: 6px 3px;
+      font-size: 0.68rem;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(2, 18px);
+      gap: 4px;
+      margin-top: 4px;
+    }
+
     .swatch {
-      width: 24px; height: 24px; border-radius: 50%; padding: 0;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.35);
     }
-    .swatch.active { transform: scale(1.15); border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
 
-    /* Bottom Dock */
-    .dock {
-      height: 58px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
-      background: var(--panel); backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border); z-index: 30; gap: 8px;
+    #stage-wrapper {
+      grid-area: stage;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
     }
 
-    /* Status Toast & Voice Pill */
-    .toast {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--gold);
-      color: var(--text); padding: 7px 14px; border-radius: 999px;
-      font-size: 12.5px; font-weight: 600; z-index: 70; opacity: 0;
-      pointer-events: none; transition: opacity .2s;
+    #slide-stage {
+      position: relative;
+      width: min(100%, 177.78vh);
+      aspect-ratio: 16 / 9;
+      max-height: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-elevated);
+      overflow: hidden;
     }
-    .toast.show { opacity: 1; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
-    .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .dot.err { background: var(--danger); }
 
-    /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
-      display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px;
+    #slide-bg, #ink-canvas, #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: min(440px, 100%); background: #111827; border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; color: var(--text);
+
+    #slide-bg { object-fit: contain; pointer-events: none; }
+    #ink-canvas { touch-action: none; }
+    #overlay-canvas { pointer-events: none; }
+
+    #ink-text-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
-    .modal h3 { margin: 0 0 8px; color: var(--gold); font-size: 17px; }
-    .modal p { margin: 6px 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
-    .qr-box {
-      background: #fff; padding: 12px; border-radius: 12px; width: 184px; height: 184px;
-      margin: 12px auto; display: flex; align-items: center; justify-content: center;
+
+    .ink-text-box {
+      position: absolute;
+      min-width: 120px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-glass);
+      border: 1px dashed var(--accent-gold);
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 600;
+      pointer-events: auto;
+      cursor: move;
+      user-select: text;
     }
-    .cam-preview {
-      position: fixed; bottom: 68px; right: 14px; width: 120px; height: 90px;
-      border-radius: 10px; border: 1px solid var(--cyan); object-fit: cover;
-      z-index: 40; display: none; transform: scaleX(-1); background: #000;
+
+    #bottom-dock {
+      grid-area: dock;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-glass);
+      border-top: 1px solid var(--border-card);
+      z-index: 40;
     }
-    @media (max-width: 720px) {
-      .left-rail {
-        top: auto; bottom: 64px; left: 50%; transform: translateX(-50%);
-        flex-direction: row; padding: 6px 8px;
-      }
-      .slide-content { padding: 20px 22px; }
+
+    .dock-left, .dock-center, .dock-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .dock-center { justify-content: center; overflow: visible; }
+    .dock-right { justify-content: flex-end; }
+
+    .nav-btn { padding: 8px 14px; font-size: 0.95rem; font-weight: 800; }
+    .page-readout { font-size: 0.88rem; font-weight: 800; color: var(--accent-gold); min-width: 64px; text-align: center; }
+
+    #slide-strip {
+      position: fixed;
+      left: 64px;
+      right: 0;
+      bottom: 64px;
+      display: none;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-glass);
+      border-top: 1px solid var(--border-card);
+      overflow-x: auto;
+      z-index: 35;
+    }
+
+    #slide-strip.open { display: flex; }
+
+    .thumb {
+      position: relative;
+      flex: 0 0 116px;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 2px solid var(--border-card);
+      background: var(--bg-surface-alt);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .thumb img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.45;
+    }
+
+    .thumb span { position: relative; z-index: 1; }
+
+    .thumb-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      z-index: 2;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      line-height: 1.2;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border-color: var(--accent-rose);
+      color: var(--accent-rose);
+    }
+
+    .thumb.active { border-color: var(--accent-gold); }
+
+    body.zen-mode #app {
+      grid-template-rows: 0 1fr 0;
+      grid-template-columns: 0 1fr;
+    }
+    body.zen-mode #top-bar,
+    body.zen-mode #left-rail,
+    body.zen-mode #bottom-dock,
+    body.zen-mode #slide-strip {
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    body.zen-mode #stage-wrapper { padding: 8px; }
+
+    #zen-restore-pill {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 80;
+      border-radius: 999px;
+      border: 1px solid var(--accent-gold);
+      background: var(--bg-glass);
+      color: var(--accent-gold);
+      padding: 7px 14px;
+      font-weight: 800;
+      opacity: 0.55;
+    }
+    #zen-restore-pill:hover { opacity: 1; }
+    body.zen-mode #zen-restore-pill { display: inline-flex; }
+
+    #toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-glass);
+      border: 1px solid var(--accent-gold);
+      color: var(--text-primary);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 90;
+    }
+    #toast.show { opacity: 1; }
+
+    dialog {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      max-width: 460px;
+      width: 92%;
+      padding: 18px;
+      box-shadow: var(--shadow-elevated);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+    .modal-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+
+    #qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+    }
+
+    body.remote-companion #app { display: none; }
+    #remote-pad {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 20px;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-app);
+    }
+    body.remote-companion #remote-pad { display: flex; }
+    .remote-big-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      margin: 18px 0;
+    }
+    .remote-big-btn {
+      font-size: 1.25rem;
+      font-weight: 800;
+      border-radius: 18px;
+      border: 1px solid var(--accent-gold);
     }
   </style>
 </head>
 <body>
-<div class="app" id="appRoot">
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="badge-mk">MK</span>
-      <span>MK Studio</span>
-      <select id="modeSelect" title="Board Style">
-        <option value="deck">Pitch Deck (Dark)</option>
-        <option value="grid">Whiteboard (Dot Grid)</option>
-        <option value="ruled">Whiteboard (Ruled)</option>
-        <option value="light">Whiteboard (Light)</option>
-      </select>
-    </div>
+  <div id="app">
+    <header id="top-bar">
+      <div class="brand-group">
+        <span class="brand-badge"><img src="./icons/icon-192.png" alt="MK" />MK STUDIO</span>
+        <button id="mode-deck" class="active" type="button">Pitch Deck</button>
+        <button id="mode-board" type="button">Whiteboard</button>
+      </div>
 
-    <div class="group">
-      <button id="timerToggle" title="Start/Pause Timer">⏱ <span id="timerText">00:00</span></button>
-      <button id="timerReset" title="Reset Timer">↺</button>
-      <button id="micBtn" title="Toggle Voice Control"><span class="dot" id="micDot"></span> <span id="micLabel">Mic Off</span></button>
-      <button id="wakeModeBtn" class="active" title="Require wake words: MK, Sir, Babu, Ji, Kaju">Wake: STRICT</button>
-      <button id="gestureBtn" title="Webcam Air Gesture Next/Prev">✋ Gesture</button>
-      <button id="zenBtn" title="Hide Controls (Esc)">⛶ Zen</button>
-    </div>
-  </header>
+      <div class="timer-group">
+        <span id="timer-display" class="pill">00:00</span>
+        <button id="timer-toggle" type="button">Start</button>
+        <button id="timer-reset" type="button">Reset</button>
+        <button id="timer-dir" type="button">UP</button>
+      </div>
 
-  <button class="zen-exit-pill" id="exitZenBtn">Exit Zen (Show Controls)</button>
+      <div class="status-group">
+        <button id="btn-voice" type="button">Mic</button>
+        <button id="btn-wake" class="active" type="button">Wake: STRICT</button>
+        <button id="btn-gesture" type="button">Gesture</button>
+        <button id="btn-install" style="display:none;border-color:var(--accent-cyan);color:var(--accent-cyan);" type="button">Install App</button>
+        <span id="drive-pill" class="pill">Drive: Local</span>
+        <button id="btn-zen" type="button">Zen Mode</button>
+        <button id="btn-help" type="button">?</button>
+      </div>
+    </header>
 
-  <!-- Main Workspace -->
-  <main class="stage-wrap">
-    <!-- Left / Floating Tool Rail -->
-    <aside class="left-rail" id="toolRail">
-      <button class="tool-btn active" data-tool="pen" title="S Pen Ink">✏️</button>
-      <button class="tool-btn" data-tool="shape" title="Auto-Snap Line/Rect/Circle">📐</button>
-      <button class="tool-btn" data-tool="laser" title="Laser Pointer">🔴</button>
-      <button class="tool-btn" data-tool="eraser" title="Stroke Eraser">🧽</button>
-      <button id="inkToTextBtn" title="Add Movable Text Box">🔤</button>
-      <button class="swatch active" data-color="#f5b942" style="background:#f5b942" title="Gold"></button>
-      <button class="swatch" data-color="#38bdf8" style="background:#38bdf8" title="Cyan"></button>
-      <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
-      <button class="swatch" data-color="#f87171" style="background:#f87171" title="Coral"></button>
-      <button class="swatch" data-color="#10b981" style="background:#10b981" title="Green"></button>
+    <aside id="left-rail">
+      <button class="rail-btn tool-btn active" data-tool="pen" type="button">Pen</button>
+      <button class="rail-btn tool-btn" data-tool="highlight" type="button">Hi-lite</button>
+      <button class="rail-btn tool-btn" data-tool="eraser" type="button">Erase</button>
+      <button class="rail-btn tool-btn" data-tool="laser" type="button">Laser</button>
+      <button class="rail-btn tool-btn" data-tool="line" type="button">Line</button>
+      <button class="rail-btn tool-btn" data-tool="rect" type="button">Rect</button>
+      <button class="rail-btn tool-btn" data-tool="circle" type="button">Circle</button>
+      <button class="rail-btn tool-btn" data-tool="arrow" type="button">Arrow</button>
+      <button id="btn-snap" class="rail-btn active" type="button">Snap</button>
+      <button id="btn-pen-only" class="rail-btn" type="button">PenOnly</button>
+      <button id="btn-ink-text" class="rail-btn" type="button">Ink→Txt</button>
+      <button id="btn-undo" class="rail-btn" type="button">Undo</button>
+      <button id="btn-clear" class="rail-btn" type="button">Clear</button>
+      <div class="swatches" id="color-swatches">
+        <button class="swatch" data-color="#f5b942" style="background:#f5b942" type="button"></button>
+        <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" type="button"></button>
+        <button class="swatch" data-color="#22d3ee" style="background:#22d3ee" type="button"></button>
+        <button class="swatch" data-color="#fb7185" style="background:#fb7185" type="button"></button>
+      </div>
     </aside>
 
-    <div class="slide-stage" id="slideStage">
-      <div class="bg-layer" id="bgLayer"></div>
-      <div class="slide-content" id="slideContent">
-        <div class="slide-title" id="slideTitle" contenteditable="true" spellcheck="false">Welcome to MK Studio</div>
-        <div class="slide-body" id="slideBody" contenteditable="true" spellcheck="false">• Tap here to edit slide text or write with S Pen
-• Import an image below — use "Remove Image" anytime without losing ink
-• Say "MK next", "Sir clear", or "Kaju hide controls"</div>
+    <main id="stage-wrapper">
+      <div id="slide-stage">
+        <img id="slide-bg" alt="" />
+        <canvas id="ink-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <div id="ink-text-layer"></div>
       </div>
-      <canvas id="inkCanvas" class="layer"></canvas>
-      <canvas id="laserCanvas" class="layer"></canvas>
-      <div class="text-notes-layer" id="notesLayer"></div>
-    </div>
-  </main>
+    </main>
 
-  <video id="gestureVideo" class="cam-preview" autoplay playsinline muted></video>
+    <footer id="bottom-dock">
+      <div class="dock-left">
+        <button id="btn-strip" type="button">Slides</button>
+        <button id="btn-add-blank" type="button">+Blank</button>
+        <button id="btn-add-grid" type="button">+Grid</button>
+        <label style="display:inline-flex;align-items:center;cursor:pointer;">
+          <span class="pill">Import</span>
+          <input id="file-import" type="file" accept="image/*" multiple hidden />
+        </label>
+        <button id="btn-remove-media" type="button" style="border-color:var(--accent-rose);color:var(--accent-rose);">Remove Img</button>
+        <button id="btn-delete-slide" type="button" style="border-color:var(--accent-rose);color:var(--accent-rose);">Del Slide</button>
+      </div>
 
-  <!-- Bottom Dock -->
-  <footer class="dock">
-    <div class="group">
-      <button id="importImgBtn" title="Import Slide Background Image">🖼️ Import Image</button>
-      <button id="removeImgBtn" class="danger" style="display:none;" title="Remove Imported Image Only">🗑️ Remove Image</button>
-      <input type="file" id="imgInput" accept="image/*" hidden />
-      <button id="clearInkBtn" title="Clear Pen Ink Only">🧹 Clear Ink</button>
-    </div>
+      <div class="dock-center">
+        <button id="btn-prev" class="nav-btn" type="button">◀</button>
+        <span id="page-count" class="page-readout">1 / 1</span>
+        <button id="btn-next" class="nav-btn" type="button">▶</button>
+      </div>
 
-    <div class="group">
-      <button id="prevSlideBtn" title="Previous Slide">◀</button>
-      <span id="slideCounter" style="font-weight:700; min-width:44px; text-align:center; color:var(--gold);">1 / 1</span>
-      <button id="nextSlideBtn" title="Next Slide">▶</button>
-      <button id="addSlideBtn" title="Add New Slide">+ Slide</button>
-      <button id="delSlideBtn" class="danger" title="Delete Current Slide">✕ Slide</button>
-    </div>
-
-    <div class="group">
-      <button id="qrBtn" title="Pair Mobile Remote">📱 QR Remote</button>
-      <button id="backupBtn" title="Export / Import Offline Backup">💾 Backup</button>
-    </div>
-  </footer>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<!-- QR Remote Modal -->
-<div class="modal-backdrop" id="qrModal">
-  <div class="modal">
-    <h3>📱 MK Studio — QR & Remote Control</h3>
-    <p>Scan with your phone to open the remote controller, or open a second window on the same device for instant offline sync.</p>
-    <div class="qr-box" id="qrBox"></div>
-    <p id="remoteStatus" style="color:var(--cyan); font-weight:600; text-align:center;">Offline BroadcastChannel Ready</p>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
-      <button id="copyRemoteUrlBtn">Copy Link</button>
-      <button class="active" onclick="closeModal('qrModal')">Close</button>
-    </div>
+      <div class="dock-right">
+        <button id="btn-remote" type="button">QR Remote</button>
+        <button id="btn-backup" type="button">Drive Sync</button>
+        <button id="btn-theme" type="button">Light</button>
+        <button id="btn-png" type="button">PNG</button>
+        <button id="btn-full" type="button">Full</button>
+      </div>
+    </footer>
   </div>
-</div>
 
-<!-- Backup / Sync Modal -->
-<div class="modal-backdrop" id="backupModal">
-  <div class="modal">
-    <h3>💾 Offline Auto-Save & Backup</h3>
-    <p>All slides, ink strokes, images, and sticky notes are saved automatically on this device in IndexedDB for instant offline access.</p>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-      <button id="exportJsonBtn" class="active">⬇️ Download Backup (.json)</button>
-      <button id="importJsonBtn">⬆️ Restore Backup</button>
-      <input type="file" id="jsonInput" accept=".json,application/json" hidden />
+  <section id="remote-pad">
+    <div style="text-align:center;">
+      <h2 style="margin:0;color:var(--accent-gold);">MK Studio Remote</h2>
+      <p id="remote-room-label" style="margin:6px 0 0;color:var(--text-secondary);">Room: —</p>
     </div>
-    <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-      <button onclick="closeModal('backupModal')">Done</button>
+    <div class="remote-big-grid">
+      <button class="remote-big-btn" id="rem-prev" type="button">◀ Prev</button>
+      <button class="remote-big-btn" id="rem-next" type="button">Next ▶</button>
+      <button class="remote-big-btn" id="rem-zen" type="button">Toggle Zen</button>
+      <button class="remote-big-btn" id="rem-clear" type="button">Clear Ink</button>
     </div>
-  </div>
-</div>
+    <p style="font-size:0.78rem;color:var(--text-muted);text-align:center;">
+      Same-browser tabs sync automatically via BroadcastChannel; cross-device sync uses relay/WebRTC room code.
+    </p>
+  </section>
 
-<script>
-(() => {
-  // ---------- Service Worker ----------
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
-  }
+  <div id="slide-strip"></div>
+  <button id="zen-restore-pill" type="button">Show Controls</button>
+  <div id="toast"></div>
+  <video id="cam-video" playsinline muted hidden></video>
 
-  // ---------- Toast Helper ----------
-  const toastEl = document.getElementById('toast');
-  let toastTimer = null;
-  function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
-  }
+  <dialog id="remote-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">Multi-Device QR Remote</h3>
+    <div id="qr-box">
+      <canvas id="qr-canvas" width="180" height="180"></canvas>
+      <strong id="qr-room-code" style="font-size:0.95rem;">ROOM: MK-0000</strong>
+    </div>
+    <p id="qr-url-text" style="font-size:0.74rem;word-break:break-all;color:var(--text-secondary);"></p>
+    <div class="modal-actions">
+      <button id="copy-remote-link" type="button">Copy Remote Link</button>
+      <button id="open-remote-tab" type="button">Open Remote Tab</button>
+      <button id="close-remote" type="button">Close</button>
+    </div>
+  </dialog>
 
-  // ---------- IndexedDB Fast Offline Storage ----------
-  const DB_NAME = 'MKStudioDB_v4', STORE = 'deckStore';
-  function openDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  async function saveStateDB(data) {
-    try {
-      const db = await openDB();
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(data, 'currentDeck');
-    } catch (e) {
-      try { localStorage.setItem('mk_studio_fallback', JSON.stringify(data)); } catch (_) {}
-    }
-  }
-  async function loadStateDB() {
-    try {
-      const db = await openDB();
-      return await new Promise((resolve) => {
-        const req = db.transaction(STORE, 'readonly').objectStore(STORE).get('currentDeck');
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-      });
-    } catch (e) {
-      try { return JSON.parse(localStorage.getItem('mk_studio_fallback') || 'null'); } catch (_) { return null; }
-    }
-  }
+  <dialog id="drive-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">Auto-Drive Backup & OAuth</h3>
+    <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:0;">
+      Enter your Google OAuth 2.0 Web Client ID (from Google Cloud Console) and optional target Folder ID to upload session snapshots straight to Drive.
+    </p>
+    <div class="modal-row">
+      <label style="font-size:0.76rem;">Google OAuth Client ID</label>
+      <input id="drive-client-id" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+    </div>
+    <div class="modal-row">
+      <label style="font-size:0.76rem;">Drive Folder ID (Optional)</label>
+      <input id="drive-folder-id" type="text" placeholder="1A2B3C4D5E6F..." />
+    </div>
+    <div class="modal-actions">
+      <button id="drive-connect-btn" class="active" type="button">Connect & Upload Now</button>
+      <button id="drive-json-btn" type="button">Download JSON</button>
+      <button id="close-drive" type="button">Close</button>
+    </div>
+  </dialog>
 
-  // ---------- Deck State ----------
-  function defaultSlide(idx = 1) {
-    return {
-      id: Date.now() + Math.random(),
-      title: idx === 1 ? 'Welcome to MK Studio' : `Slide ${idx}`,
-      body: idx === 1
-        ? '• Tap here to edit text or draw with S Pen\n• Import an image below — click "Remove Image" anytime without clearing ink\n• Voice Wake Words: MK, Sir, Babu, Ji, Kaju'
-        : '• Add your key points here...',
-      mode: 'deck',
-      image: null,
-      strokes: [],
-      notes: []
-    };
-  }
+  <dialog id="help-dialog">
+    <h3 style="margin-top:0;color:var(--accent-gold);">MK Studio — Quick Guide</h3>
+    <p style="font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">
+      <strong>Wake Words:</strong> MK, Sir, Babu, Ji, Kaju<br/>
+      <strong>Zen / UI Commands:</strong> "hide controls", "hide ui", "zen mode", "show controls", "show ui", "exit zen", "controls" (work with or without wake word).<br/>
+      <strong>Slide & File Commands:</strong> "next slide", "previous slide", "clear board", "delete slide", "remove image".<br/>
+      <strong>Install as App:</strong> Host on HTTPS (GitHub Pages / Netlify) and tap <em>Install App</em> or browser <em>Add to Home Screen</em>.
+    </p>
+    <button id="close-help" type="button">Close</button>
+  </dialog>
 
-  let state = { current: 0, slides: [defaultSlide(1)] };
-  let saveDebounce = null;
-  function scheduleSave() {
-    clearTimeout(saveDebounce);
-    saveDebounce = setTimeout(() => {
-      syncDOMToSlide();
-      saveStateDB(state);
-    }, 300);
-  }
+  <script>
+    (() => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
 
-  // ---------- DOM Elements ----------
-  const slideStage = document.getElementById('slideStage');
-  const bgLayer = document.getElementById('bgLayer');
-  const slideContent = document.getElementById('slideContent');
-  const slideTitle = document.getElementById('slideTitle');
-  const slideBody = document.getElementById('slideBody');
-  const modeSelect = document.getElementById('modeSelect');
-  const removeImgBtn = document.getElementById('removeImgBtn');
-  const slideCounter = document.getElementById('slideCounter');
-  const notesLayer = document.getElementById('notesLayer');
-  const inkCanvas = document.getElementById('inkCanvas');
-  const laserCanvas = document.getElementById('laserCanvas');
-  const inkCtx = inkCanvas.getContext('2d');
-  const laserCtx = laserCanvas.getContext('2d');
+      const params = new URLSearchParams(window.location.search);
+      const remoteRoomParam = params.get("remote");
+      const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("mk-studio-remote") : null;
 
-  // ---------- Render & Sync ----------
-  function syncDOMToSlide() {
-    const s = state.slides[state.current];
-    if (!s) return;
-    s.title = slideTitle.innerText;
-    s.body = slideBody.innerText;
-    s.mode = modeSelect.value;
-  }
+      if (remoteRoomParam) {
+        document.body.classList.add("remote-companion");
+        document.getElementById("remote-room-label").textContent = `Room: ${remoteRoomParam}`;
+        const sendCmd = (cmd) => {
+          try { channel && channel.postMessage({ type: cmd, room: remoteRoomParam }); } catch (_) {}
+        };
+        document.getElementById("rem-prev").onclick = () => sendCmd("prev");
+        document.getElementById("rem-next").onclick = () => sendCmd("next");
+        document.getElementById("rem-zen").onclick = () => sendCmd("toggle-zen");
+        document.getElementById("rem-clear").onclick = () => sendCmd("clear");
+        return;
+      }
 
-  function applyBoardMode(mode) {
-    slideStage.classList.remove('board-grid', 'board-ruled', 'board-light');
-    if (mode === 'grid') slideStage.classList.add('board-grid');
-    if (mode === 'ruled') slideStage.classList.add('board-ruled');
-    if (mode === 'light') slideStage.classList.add('board-light');
-  }
+      const STORAGE_KEY = "mk_studio_pwa_state_v3";
+      const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju"];
 
-  function renderSlide() {
-    const s = state.slides[state.current];
-    slideTitle.innerText = s.title || '';
-    slideBody.innerText = s.body || '';
-    modeSelect.value = s.mode || 'deck';
-    applyBoardMode(s.mode || 'deck');
-
-    if (s.image) {
-      bgLayer.style.backgroundImage = `url("${s.image}")`;
-      removeImgBtn.style.display = 'inline-flex';
-      slideContent.classList.add('has-image');
-    } else {
-      bgLayer.style.backgroundImage = 'none';
-      removeImgBtn.style.display = 'none';
-      slideContent.classList.remove('has-image');
-    }
-
-    slideCounter.textContent = `${state.current + 1} / ${state.slides.length}`;
-    renderNotes();
-    redrawInk();
-  }
-
-  slideTitle.addEventListener('input', scheduleSave);
-  slideBody.addEventListener('input', scheduleSave);
-  modeSelect.addEventListener('change', () => {
-    applyBoardMode(modeSelect.value);
-    scheduleSave();
-  });
-
-  // ---------- Dedicated Image Import & Delete ----------
-  const imgInput = document.getElementById('imgInput');
-  document.getElementById('importImgBtn').addEventListener('click', () => imgInput.click());
-  imgInput.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      // Compress large images lightly for fast offline IndexedDB performance
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 1600;
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          const ratio = Math.min(maxDim / w, maxDim / h);
-          w = Math.round(w * ratio); h = Math.round(h * ratio);
-        }
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        state.slides[state.current].image = c.toDataURL('image/webp', 0.86);
-        renderSlide();
-        scheduleSave();
-        showToast('Image imported to current slide');
+      const state = {
+        mode: "deck",
+        theme: "dark",
+        zen: false,
+        tool: "pen",
+        color: "#f5b942",
+        snap: true,
+        penOnly: false,
+        strictWake: true,
+        timerSec: 0,
+        timerDir: "UP",
+        timerRunning: false,
+        slides: [{ bg: "blank", ink: "", texts: [], image: "" }],
+        currentIndex: 0,
+        history: [],
+        roomCode: "MK-" + Math.floor(1000 + Math.random() * 9000),
+        driveClientId: "",
+        driveFolderId: "",
+        driveToken: ""
       };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-    imgInput.value = '';
-  });
 
-  function removeCurrentImage() {
-    const s = state.slides[state.current];
-    if (!s.image) {
-      showToast('No image on this slide');
-      return;
-    }
-    s.image = null;
-    renderSlide();
-    scheduleSave();
-    showToast('Image removed (ink preserved)');
-  }
-  removeImgBtn.addEventListener('click', removeCurrentImage);
+      const els = {
+        stage: document.getElementById("slide-stage"),
+        bg: document.getElementById("slide-bg"),
+        ink: document.getElementById("ink-canvas"),
+        overlay: document.getElementById("overlay-canvas"),
+        textLayer: document.getElementById("ink-text-layer"),
+        strip: document.getElementById("slide-strip"),
+        pageCount: document.getElementById("page-count"),
+        timerDisplay: document.getElementById("timer-display"),
+        drivePill: document.getElementById("drive-pill"),
+        toast: document.getElementById("toast"),
+        helpDialog: document.getElementById("help-dialog"),
+        remoteDialog: document.getElementById("remote-dialog"),
+        driveDialog: document.getElementById("drive-dialog")
+      };
 
-  // ---------- Clear Ink Only ----------
-  function clearCurrentInk() {
-    state.slides[state.current].strokes = [];
-    redrawInk();
-    scheduleSave();
-    showToast('Ink cleared');
-  }
-  document.getElementById('clearInkBtn').addEventListener('click', clearCurrentInk);
+      const inkCtx = els.ink.getContext("2d");
+      const ovCtx = els.overlay.getContext("2d");
 
-  // ---------- Slide Navigation & Management ----------
-  function goSlide(delta) {
-    syncDOMToSlide();
-    const next = state.current + delta;
-    if (next < 0 || next >= state.slides.length) return;
-    state.current = next;
-    renderSlide();
-    scheduleSave();
-  }
-  document.getElementById('prevSlideBtn').addEventListener('click', () => goSlide(-1));
-  document.getElementById('nextSlideBtn').addEventListener('click', () => goSlide(1));
+      let drawing = false;
+      let startPt = null;
+      let snapshot = null;
+      let laserTrail = [];
+      let recognition = null;
+      let voiceActive = false;
+      let voiceRestartTimer = null;
+      let lastVoiceCmd = { key: "", at: 0 };
+      let deferredInstallPrompt = null;
 
-  document.getElementById('addSlideBtn').addEventListener('click', () => {
-    syncDOMToSlide();
-    const newSlide = defaultSlide(state.slides.length + 1);
-    newSlide.mode = modeSelect.value;
-    state.slides.splice(state.current + 1, 0, newSlide);
-    state.current += 1;
-    renderSlide();
-    scheduleSave();
-    showToast(`Added Slide ${state.current + 1}`);
-  });
-
-  document.getElementById('delSlideBtn').addEventListener('click', () => {
-    if (state.slides.length <= 1) {
-      state.slides[0] = defaultSlide(1);
-      renderSlide();
-      scheduleSave();
-      showToast('Reset first slide');
-      return;
-    }
-    state.slides.splice(state.current, 1);
-    state.current = Math.max(0, state.current - 1);
-    renderSlide();
-    scheduleSave();
-    showToast('Slide deleted');
-  });
-
-  // ---------- Movable / Deletable Text Boxes (Ink->Txt) ----------
-  function renderNotes() {
-    notesLayer.innerHTML = '';
-    const s = state.slides[state.current];
-    (s.notes || []).forEach((note, idx) => {
-      const box = document.createElement('div');
-      box.className = 'sticky-note';
-      box.style.left = (note.x || 15) + '%';
-      box.style.top = (note.y || 20) + '%';
-
-      const span = document.createElement('div');
-      span.className = 'note-text';
-      span.contentEditable = 'true';
-      span.innerText = note.text;
-      span.addEventListener('input', () => {
-        s.notes[idx].text = span.innerText;
-        scheduleSave();
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const installBtn = document.getElementById("btn-install");
+        installBtn.style.display = "inline-flex";
+        installBtn.onclick = async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          installBtn.style.display = "none";
+        };
       });
 
-      const del = document.createElement('button');
-      del.className = 'del-note';
-      del.textContent = '✕';
-      del.title = 'Delete Note';
-      del.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        s.notes.splice(idx, 1);
-        renderNotes();
-        scheduleSave();
-      });
-
-      let dragging = false, startX = 0, startY = 0, origX = note.x || 15, origY = note.y || 20;
-      box.addEventListener('pointerdown', (ev) => {
-        if (ev.target === span || ev.target === del) return;
-        dragging = true;
-        startX = ev.clientX; startY = ev.clientY;
-        origX = note.x || 15; origY = note.y || 20;
-        box.setPointerCapture(ev.pointerId);
-      });
-      box.addEventListener('pointermove', (ev) => {
-        if (!dragging) return;
-        const rect = slideStage.getBoundingClientRect();
-        const nx = Math.max(2, Math.min(82, origX + ((ev.clientX - startX) / rect.width) * 100));
-        const ny = Math.max(2, Math.min(85, origY + ((ev.clientY - startY) / rect.height) * 100));
-        note.x = nx; note.y = ny;
-        box.style.left = nx + '%';
-        box.style.top = ny + '%';
-      });
-      box.addEventListener('pointerup', () => {
-        if (dragging) { dragging = false; scheduleSave(); }
-      });
-
-      box.appendChild(span);
-      box.appendChild(del);
-      notesLayer.appendChild(box);
-    });
-  }
-
-  document.getElementById('inkToTextBtn').addEventListener('click', () => {
-    const s = state.slides[state.current];
-    s.notes = s.notes || [];
-    s.notes.push({ text: 'Key Note (drag border to move)', x: 18 + (s.notes.length * 4) % 40, y: 24 + (s.notes.length * 5) % 40 });
-    renderNotes();
-    scheduleSave();
-    showToast('Movable text box added');
-  });
-
-  // ---------- S Pen / Pointer Canvas Engine ----------
-  let activeTool = 'pen';
-  let activeColor = '#f5b942';
-  let drawing = false;
-  let currentStroke = null;
-  let laserTrail = [];
-
-  document.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeTool = btn.dataset.tool;
-    });
-  });
-  document.querySelectorAll('.swatch').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeColor = btn.dataset.color;
-    });
-  });
-
-  function resizeCanvases() {
-    const rect = slideStage.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    [inkCanvas, laserCanvas].forEach(c => {
-      c.width = Math.max(1, Math.floor(rect.width * dpr));
-      c.height = Math.max(1, Math.floor(rect.height * dpr));
-    });
-    redrawInk();
-  }
-  window.addEventListener('resize', resizeCanvases);
-
-  function getNormPos(ev) {
-    const rect = inkCanvas.getBoundingClientRect();
-    return {
-      x: (ev.clientX - rect.left) / rect.width,
-      y: (ev.clientY - rect.top) / rect.height,
-      p: ev.pressure && ev.pressure > 0 ? ev.pressure : 0.5
-    };
-  }
-
-  function snapShape(pts) {
-    if (pts.length < 4) return pts;
-    const first = pts[0], last = pts[pts.length - 1];
-    const dist = Math.hypot(last.x - first.x, last.y - first.y);
-    let minX = 1, maxX = 0, minY = 1, maxY = 0;
-    pts.forEach(pt => {
-      if (pt.x < minX) minX = pt.x;
-      if (pt.x > maxX) maxX = pt.x;
-      if (pt.y < minY) minY = pt.y;
-      if (pt.y > maxY) maxY = pt.y;
-    });
-    // Closed loop -> Rectangle or Circle
-    if (dist < 0.06 && (maxX - minX) > 0.05 && (maxY - minY) > 0.05) {
-      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-      const rx = (maxX - minX) / 2, ry = (maxY - minY) / 2;
-      const circle = [];
-      for (let i = 0; i <= 36; i++) {
-        const a = (i / 36) * Math.PI * 2;
-        circle.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, p: 0.55 });
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.remove("show"), 1900);
       }
-      return circle;
-    }
-    // Straight line snap
-    return [{ x: first.x, y: first.y, p: 0.55 }, { x: last.x, y: last.y, p: 0.55 }];
-  }
 
-  function drawStrokeList(ctx, strokes, w, h) {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    strokes.forEach(st => {
-      if (!st.pts || st.pts.length < 2) return;
-      ctx.strokeStyle = st.color;
-      for (let i = 1; i < st.pts.length; i++) {
-        const a = st.pts[i - 1], b = st.pts[i];
-        ctx.beginPath();
-        ctx.lineWidth = Math.max(2, (b.p || 0.5) * 6.5);
-        ctx.moveTo(a.x * w, a.y * h);
-        ctx.lineTo(b.x * w, b.y * h);
-        ctx.stroke();
+      function saveState() {
+        try {
+          const slide = state.slides[state.currentIndex];
+          if (slide) slide.ink = els.ink.toDataURL("image/png");
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            mode: state.mode,
+            theme: state.theme,
+            snap: state.snap,
+            penOnly: state.penOnly,
+            strictWake: state.strictWake,
+            slides: state.slides,
+            currentIndex: state.currentIndex,
+            driveClientId: state.driveClientId,
+            driveFolderId: state.driveFolderId
+          }));
+        } catch (_) {}
       }
-    });
-  }
 
-  function redrawInk() {
-    const w = inkCanvas.width, h = inkCanvas.height;
-    inkCtx.clearRect(0, 0, w, h);
-    const s = state.slides[state.current];
-    if (s && s.strokes) drawStrokeList(inkCtx, s.strokes, w, h);
-    if (currentStroke) drawStrokeList(inkCtx, [currentStroke], w, h);
-  }
-
-  inkCanvas.addEventListener('pointerdown', (ev) => {
-    // Allow touching slide text directly when not using S Pen unless user draws on canvas
-    const pos = getNormPos(ev);
-    if (activeTool === 'eraser') {
-      const s = state.slides[state.current];
-      s.strokes = (s.strokes || []).filter(st =>
-        !st.pts.some(pt => Math.hypot(pt.x - pos.x, pt.y - pos.y) < 0.03)
-      );
-      redrawInk();
-      scheduleSave();
-      return;
-    }
-    drawing = true;
-    inkCanvas.setPointerCapture(ev.pointerId);
-    if (activeTool === 'laser') {
-      laserTrail.push({ x: pos.x, y: pos.y, t: performance.now() });
-      return;
-    }
-    currentStroke = { color: activeColor, pts: [pos] };
-  });
-
-  inkCanvas.addEventListener('pointermove', (ev) => {
-    const pos = getNormPos(ev);
-    if (activeTool === 'eraser' && ev.buttons > 0) {
-      const s = state.slides[state.current];
-      s.strokes = (s.strokes || []).filter(st =>
-        !st.pts.some(pt => Math.hypot(pt.x - pos.x, pt.y - pos.y) < 0.03)
-      );
-      redrawInk();
-      return;
-    }
-    if (!drawing) return;
-    if (activeTool === 'laser') {
-      laserTrail.push({ x: pos.x, y: pos.y, t: performance.now() });
-      return;
-    }
-    if (currentStroke) {
-      currentStroke.pts.push(pos);
-      redrawInk();
-    }
-  });
-
-  inkCanvas.addEventListener('pointerup', () => {
-    if (!drawing) return;
-    drawing = false;
-    if (currentStroke && currentStroke.pts.length > 1) {
-      if (activeTool === 'shape') currentStroke.pts = snapShape(currentStroke.pts);
-      state.slides[state.current].strokes.push(currentStroke);
-      currentStroke = null;
-      redrawInk();
-      scheduleSave();
-    }
-    currentStroke = null;
-  });
-
-  // Laser animation loop
-  function renderLaser() {
-    const now = performance.now();
-    laserTrail = laserTrail.filter(pt => now - pt.t < 450);
-    laserCtx.clearRect(0, 0, laserCanvas.width, laserCanvas.height);
-    if (laserTrail.length > 1) {
-      for (let i = 1; i < laserTrail.length; i++) {
-        const a = laserTrail[i - 1], b = laserTrail[i];
-        const alpha = 1 - (now - b.t) / 450;
-        laserCtx.strokeStyle = `rgba(248, 113, 113, ${alpha})`;
-        laserCtx.lineWidth = 6 * alpha;
-        laserCtx.lineCap = 'round';
-        laserCtx.beginPath();
-        laserCtx.moveTo(a.x * laserCanvas.width, a.y * laserCanvas.height);
-        laserCtx.lineTo(b.x * laserCanvas.width, b.y * laserCanvas.height);
-        laserCtx.stroke();
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("mk_studio_pwa_state_v2");
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          Object.assign(state, parsed);
+          if (!Array.isArray(state.slides) || !state.slides.length) {
+            state.slides = [{ bg: "blank", ink: "", texts: [], image: "" }];
+          }
+          state.currentIndex = Math.min(Math.max(0, state.currentIndex || 0), state.slides.length - 1);
+          document.getElementById("drive-client-id").value = state.driveClientId || "";
+          document.getElementById("drive-folder-id").value = state.driveFolderId || "";
+        } catch (_) {}
       }
-    }
-    requestAnimationFrame(renderLaser);
-  }
-  requestAnimationFrame(renderLaser);
 
-  // ---------- Session Timer ----------
-  let sec = 0, timerInt = null;
-  const timerText = document.getElementById('timerText');
-  const timerToggle = document.getElementById('timerToggle');
-  function fmtTime(s) {
-    const m = String(Math.floor(s / 60)).padStart(2, '0');
-    const r = String(s % 60).padStart(2, '0');
-    return `${m}:${r}`;
-  }
-  timerToggle.addEventListener('click', () => {
-    if (timerInt) {
-      clearInterval(timerInt); timerInt = null;
-      timerToggle.classList.remove('active');
-    } else {
-      timerToggle.classList.add('active');
-      timerInt = setInterval(() => { sec++; timerText.textContent = fmtTime(sec); }, 1000);
-    }
-  });
-  document.getElementById('timerReset').addEventListener('click', () => {
-    sec = 0; timerText.textContent = '00:00';
-  });
+      function resizeCanvases() {
+        const rect = els.stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const prevInk = els.ink.toDataURL("image/png");
+        [els.ink, els.overlay].forEach(c => {
+          c.width = Math.round(rect.width);
+          c.height = Math.round(rect.height);
+        });
+        const img = new Image();
+        img.onload = () => {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+        };
+        img.src = prevInk;
+      }
 
-  // ---------- Zen Mode ----------
-  const appRoot = document.getElementById('appRoot');
-  function setZen(on) {
-    appRoot.classList.toggle('zen-mode', on);
-    setTimeout(resizeCanvases, 260);
-  }
-  document.getElementById('zenBtn').addEventListener('click', () => setZen(true));
-  document.getElementById('exitZenBtn').addEventListener('click', () => setZen(false));
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') setZen(false);
-    if (e.target.isContentEditable) return;
-    if (e.key === 'ArrowRight') goSlide(1);
-    if (e.key === 'ArrowLeft') goSlide(-1);
-  });
-
-  // ---------- Reliable Voice Wake Engine (MK, Sir, Babu, Ji, Kaju) ----------
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const micBtn = document.getElementById('micBtn');
-  const micDot = document.getElementById('micDot');
-  const micLabel = document.getElementById('micLabel');
-  const wakeModeBtn = document.getElementById('wakeModeBtn');
-  let micWanted = false, strictWake = true, rec = null, restartTimer = null;
-
-  wakeModeBtn.addEventListener('click', () => {
-    strictWake = !strictWake;
-    wakeModeBtn.textContent = strictWake ? 'Wake: STRICT' : 'Wake: OPEN';
-    wakeModeBtn.classList.toggle('active', strictWake);
-    showToast(strictWake ? 'Wake word required (MK, Sir, Babu, Ji, Kaju)' : 'Direct voice commands active');
-  });
-
-  function handleVoicePhrase(raw) {
-    const text = raw.toLowerCase().trim();
-    if (!text) return;
-    const wakeWords = ['mk', 'emkay', 'sir', 'babu', 'ji', 'jee', 'kaju'];
-    const hasWake = wakeWords.some(w => new RegExp(`\\b${w}\\b`, 'i').test(text));
-    if (strictWake && !hasWake) return;
-
-    if (/(next|agla|aage|forward)/i.test(text)) {
-      goSlide(1); showToast('Voice: Next Slide');
-    } else if (/(prev|previous|piche|pichhla|back)/i.test(text)) {
-      goSlide(-1); showToast('Voice: Previous Slide');
-    } else if (/(remove image|delete image|photo hatao|image hatao)/i.test(text)) {
-      removeCurrentImage();
-    } else if (/(clear|saaf|mitao)/i.test(text)) {
-      clearCurrentInk();
-    } else if (/(hide controls|zen mode|full screen|chhupao)/i.test(text)) {
-      setZen(true); showToast('Voice: Zen Mode');
-    } else if (/(show controls|exit zen|dikhao)/i.test(text)) {
-      setZen(false); showToast('Voice: Controls Shown');
-    }
-  }
-
-  function startRecognition() {
-    if (!SpeechRec) {
-      micDot.className = 'dot err';
-      micLabel.textContent = 'Unsupported';
-      showToast('Voice recognition not supported in this browser');
-      return;
-    }
-    try { if (rec) rec.abort(); } catch (_) {}
-    rec = new SpeechRec();
-    rec.lang = 'en-IN';
-    rec.continuous = true;
-    rec.interimResults = false;
-
-    rec.onstart = () => {
-      micDot.className = 'dot live';
-      micLabel.textContent = 'Listening';
-      micBtn.classList.add('cyan-active');
-    };
-    rec.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) {
-          handleVoicePhrase(e.results[i][0].transcript);
+      function applyBackground(type) {
+        if (type === "grid") {
+          els.stage.style.backgroundImage =
+            "linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)";
+          els.stage.style.backgroundSize = "32px 32px";
+        } else {
+          els.stage.style.backgroundImage = "none";
         }
       }
-    };
-    rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        micWanted = false;
-        micDot.className = 'dot err';
-        micLabel.textContent = 'Blocked';
-        micBtn.classList.remove('cyan-active');
-        showToast('Microphone permission blocked in browser settings');
-      } else if (e.error === 'network') {
-        micDot.className = 'dot err';
-        micLabel.textContent = 'Offline Mic';
-        showToast('Browser speech engine needs online speech pack or internet');
-      } else if (e.error === 'no-speech' || e.error === 'audio-capture') {
-        micDot.className = 'dot live';
-        micLabel.textContent = 'Listening';
+
+      function renderTexts(slide) {
+        els.textLayer.innerHTML = "";
+        (slide.texts || []).forEach((item) => {
+          const box = document.createElement("div");
+          box.className = "ink-text-box";
+          box.contentEditable = "true";
+          box.textContent = item.text || "Note";
+          box.style.left = (item.x || 40) + "px";
+          box.style.top = (item.y || 40) + "px";
+          box.addEventListener("input", () => { item.text = box.textContent; saveState(); });
+          els.textLayer.appendChild(box);
+        });
       }
-    };
-    rec.onend = () => {
-      if (micWanted) {
-        clearTimeout(restartTimer);
-        restartTimer = setTimeout(() => { if (micWanted) startRecognition(); }, 450);
-      } else {
-        micDot.className = 'dot';
-        micLabel.textContent = 'Mic Off';
-        micBtn.classList.remove('cyan-active');
+
+      function renderSlide() {
+        const slide = state.slides[state.currentIndex];
+        els.pageCount.textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
+        applyBackground(slide.bg);
+        els.bg.src = slide.image || "";
+        els.bg.style.display = slide.image ? "block" : "none";
+
+        inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+        if (slide.ink) {
+          const img = new Image();
+          img.onload = () => inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          img.src = slide.ink;
+        }
+        renderTexts(slide);
+        renderStrip();
       }
-    };
-    try { rec.start(); } catch (_) {}
-  }
 
-  micBtn.addEventListener('click', () => {
-    micWanted = !micWanted;
-    if (micWanted) {
-      startRecognition();
-    } else {
-      clearTimeout(restartTimer);
-      try { if (rec) rec.stop(); } catch (_) {}
-      micDot.className = 'dot';
-      micLabel.textContent = 'Mic Off';
-      micBtn.classList.remove('cyan-active');
-    }
-  });
+      function deleteSlideAt(idx) {
+        if (state.slides.length <= 1) {
+          state.slides[0] = { bg: "blank", ink: "", texts: [], image: "" };
+          state.currentIndex = 0;
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          renderSlide();
+          saveState();
+          showToast("Slide reset");
+          return;
+        }
+        state.slides.splice(idx, 1);
+        state.currentIndex = Math.min(state.currentIndex, state.slides.length - 1);
+        renderSlide();
+        saveState();
+        showToast(`Slide ${idx + 1} deleted`);
+      }
 
-  // ---------- Webcam Air Gesture (Wave Left/Right) ----------
-  const gestureBtn = document.getElementById('gestureBtn');
-  const gestureVideo = document.getElementById('gestureVideo');
-  let gestureStream = null, gestureLoop = null, prevFrame = null, lastSwipeTime = 0;
+      function removeImportedImage() {
+        const slide = state.slides[state.currentIndex];
+        if (!slide || !slide.image) {
+          showToast("No imported image on this slide");
+          return;
+        }
+        slide.image = "";
+        renderSlide();
+        saveState();
+        showToast("Imported image removed");
+      }
 
-  async function stopGestures() {
-    cancelAnimationFrame(gestureLoop);
-    gestureLoop = null;
-    if (gestureStream) {
-      gestureStream.getTracks().forEach(t => t.stop());
-      gestureStream = null;
-    }
-    gestureVideo.style.display = 'none';
-    gestureBtn.classList.remove('cyan-active');
-  }
+      function renderStrip() {
+        els.strip.innerHTML = "";
+        state.slides.forEach((sl, i) => {
+          const t = document.createElement("div");
+          t.className = "thumb" + (i === state.currentIndex ? " active" : "");
+          if (sl.image) {
+            const im = document.createElement("img");
+            im.src = sl.image;
+            im.alt = "";
+            t.appendChild(im);
+          }
+          const lbl = document.createElement("span");
+          lbl.textContent = `Slide ${i + 1}${sl.image ? " (Img)" : ""}`;
+          t.appendChild(lbl);
 
-  gestureBtn.addEventListener('click', async () => {
-    if (gestureStream) {
-      await stopGestures();
-      showToast('Air Gestures stopped');
-      return;
-    }
-    try {
-      gestureStream = await navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 } });
-      gestureVideo.srcObject = gestureStream;
-      gestureVideo.style.display = 'block';
-      gestureBtn.classList.add('cyan-active');
-      showToast('Air Gestures active: wave hand across camera');
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "thumb-del";
+          del.title = "Delete slide";
+          del.textContent = "✕";
+          del.onclick = (ev) => {
+            ev.stopPropagation();
+            deleteSlideAt(i);
+          };
+          t.appendChild(del);
 
-      const off = document.createElement('canvas');
-      off.width = 64; off.height = 48;
-      const octx = off.getContext('2d', { willReadFrequently: true });
+          t.onclick = () => goToSlide(i);
+          els.strip.appendChild(t);
+        });
+      }
 
-      const step = () => {
-        if (!gestureStream) return;
-        octx.drawImage(gestureVideo, 0, 0, 64, 48);
-        const data = octx.getImageData(0, 0, 64, 48).data;
-        if (prevFrame) {
-          let leftDiff = 0, rightDiff = 0;
-          for (let y = 0; y < 48; y++) {
-            for (let x = 0; x < 64; x++) {
-              const idx = (y * 64 + x) * 4;
-              const d = Math.abs(data[idx] - prevFrame[idx]);
-              if (d > 38) {
-                if (x < 32) leftDiff++; else rightDiff++;
+      function goToSlide(i) {
+        saveState();
+        state.currentIndex = Math.min(Math.max(0, i), state.slides.length - 1);
+        renderSlide();
+        saveState();
+      }
+
+      function setZen(on) {
+        state.zen = Boolean(on);
+        document.body.classList.toggle("zen-mode", state.zen);
+        document.getElementById("btn-zen").classList.toggle("active", state.zen);
+        setTimeout(resizeCanvases, 60);
+        showToast(state.zen ? "Zen Mode ON" : "Controls Visible");
+      }
+
+      function drawPairingMatrix(canvas, text) {
+        const ctx = canvas.getContext("2d");
+        const size = canvas.width;
+        const cells = 21;
+        const cell = size / cells;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#0b0e17";
+
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        const drawFinder = (ox, oy) => {
+          ctx.fillRect(ox * cell, oy * cell, 7 * cell, 7 * cell);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect((ox + 1) * cell, (oy + 1) * cell, 5 * cell, 5 * cell);
+          ctx.fillStyle = "#0b0e17";
+          ctx.fillRect((ox + 2) * cell, (oy + 2) * cell, 3 * cell, 3 * cell);
+        };
+        drawFinder(1, 1);
+        drawFinder(13, 1);
+        drawFinder(1, 13);
+
+        for (let y = 1; y < cells - 1; y++) {
+          for (let x = 1; x < cells - 1; x++) {
+            const inFinder =
+              (x < 9 && y < 9) || (x > 11 && y < 9) || (x < 9 && y > 11);
+            if (inFinder) continue;
+            hash = (hash * 1664525 + 1013904223) >>> 0;
+            if ((hash & 1) === 1) {
+              ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      async function uploadToGoogleDrive(token, folderId) {
+        saveState();
+        const metadata = {
+          name: `MK-Studio-Session-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+          mimeType: "application/json"
+        };
+        if (folderId) metadata.parents = [folderId.trim()];
+
+        const boundary = "-------mk_studio_boundary_98765";
+        const body =
+          `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+` +
+          JSON.stringify(metadata) +
+          `
+--${boundary}
+Content-Type: application/json
+
+` +
+          JSON.stringify({ exportedAt: new Date().toISOString(), slides: state.slides }) +
+          `
+--${boundary}--`;
+
+        const res = await fetch(
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": `multipart/related; boundary=${boundary}`
+            },
+            body
+          }
+        );
+        if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
+        els.drivePill.textContent = "Drive: Synced";
+        els.drivePill.classList.add("on");
+        showToast("Uploaded to Google Drive!");
+      }
+
+      function connectAndSyncDrive() {
+        const clientId = document.getElementById("drive-client-id").value.trim();
+        const folderId = document.getElementById("drive-folder-id").value.trim();
+        state.driveClientId = clientId;
+        state.driveFolderId = folderId;
+        saveState();
+
+        if (!clientId) {
+          showToast("Enter Google OAuth Client ID first");
+          return;
+        }
+        if (state.driveToken) {
+          uploadToGoogleDrive(state.driveToken, folderId).catch((err) => showToast(err.message));
+          return;
+        }
+        if (window.google?.accounts?.oauth2) {
+          const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: "https://www.googleapis.com/auth/drive.file",
+            callback: (resp) => {
+              if (resp?.access_token) {
+                state.driveToken = resp.access_token;
+                uploadToGoogleDrive(state.driveToken, folderId).catch((err) => showToast(err.message));
               }
             }
-          }
-          const now = performance.now();
-          if (now - lastSwipeTime > 1200) {
-            if (rightDiff > 240 && rightDiff > leftDiff * 1.7) {
-              lastSwipeTime = now; goSlide(1); showToast('Gesture: Next Slide');
-            } else if (leftDiff > 240 && leftDiff > rightDiff * 1.7) {
-              lastSwipeTime = now; goSlide(-1); showToast('Gesture: Previous Slide');
-            }
-          }
-        }
-        prevFrame = new Uint8ClampedArray(data);
-        gestureLoop = requestAnimationFrame(step);
-      };
-      gestureLoop = requestAnimationFrame(step);
-    } catch (e) {
-      showToast('Camera unavailable or permission denied');
-    }
-  });
-
-  // ---------- Offline QR Matrix & BroadcastChannel Remote ----------
-  const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('mk_studio_remote') : null;
-  if (bc) {
-    bc.onmessage = (ev) => {
-      if (!ev.data) return;
-      if (ev.data.cmd === 'next') goSlide(1);
-      if (ev.data.cmd === 'prev') goSlide(-1);
-      if (ev.data.cmd === 'clear') clearCurrentInk();
-    };
-  }
-
-  function renderOfflineQR(container, text) {
-    // Crisp deterministic 2D matrix SVG for offline pairing link
-    let hash = 2166136261;
-    for (let i = 0; i < text.length; i++) {
-      hash ^= text.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const size = 21;
-    let rects = '';
-    const isFinder = (r, c) =>
-      (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        let on = false;
-        if (isFinder(r, c)) {
-          const lr = r < 7 ? r : r - (size - 7);
-          const lc = c < 7 ? c : c - (size - 7);
-          on = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          });
+          tokenClient.requestAccessToken();
         } else {
-          const v = Math.abs(Math.sin((r + 1) * 12.9898 + (c + 1) * 78.233 + hash));
-          on = (v * 10000) % 1 > 0.48;
+          const script = document.createElement("script");
+          script.src = "https://accounts.google.com/gsi/client";
+          script.onload = connectAndSyncDrive;
+          script.onerror = () => showToast("GIS script blocked offline");
+          document.head.appendChild(script);
         }
-        if (on) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0b0e17"/>`;
       }
-    }
-    container.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="160" height="160" shape-rendering="crispEdges">${rects}</svg>`;
-  }
 
-  window.closeModal = (id) => document.getElementById(id).classList.remove('open');
-  document.getElementById('qrBtn').addEventListener('click', () => {
-    const remoteUrl = location.href.split('#')[0] + '#remote';
-    renderOfflineQR(document.getElementById('qrBox'), remoteUrl);
-    document.getElementById('qrModal').classList.add('open');
-  });
-  document.getElementById('copyRemoteUrlBtn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(location.href.split('#')[0] + '#remote');
-      showToast('Remote URL copied');
-    } catch (_) { showToast('Copy not allowed'); }
-  });
-
-  // ---------- Backup Export / Restore ----------
-  document.getElementById('backupBtn').addEventListener('click', () => {
-    document.getElementById('backupModal').classList.add('open');
-  });
-  document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    syncDOMToSlide();
-    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `mk-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    showToast('Backup file downloaded');
-  });
-  const jsonInput = document.getElementById('jsonInput');
-  document.getElementById('importJsonBtn').addEventListener('click', () => jsonInput.click());
-  jsonInput.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
-          state = parsed;
-          state.current = Math.min(state.current || 0, state.slides.length - 1);
-          renderSlide();
-          scheduleSave();
-          closeModal('backupModal');
-          showToast('Deck restored successfully');
+      function getPoint(e) {
+        const r = els.ink.getBoundingClientRect();
+        let x = e.clientX - r.left;
+        let y = e.clientY - r.top;
+        if (state.snap && ["line", "rect", "circle", "arrow"].includes(state.tool)) {
+          x = Math.round(x / 16) * 16;
+          y = Math.round(y / 16) * 16;
         }
-      } catch (_) { showToast('Invalid backup JSON'); }
-    };
-    reader.readAsText(file);
-    jsonInput.value = '';
-  });
+        return { x, y };
+      }
 
-  // ---------- Boot ----------
-  (async () => {
-    const saved = await loadStateDB();
-    if (saved && Array.isArray(saved.slides) && saved.slides.length > 0) {
-      state = saved;
-      state.current = Math.min(state.current || 0, state.slides.length - 1);
-    }
-    resizeCanvases();
-    renderSlide();
-  })();
-})();
-</script>
+      function drawShape(ctx, tool, a, b) {
+        ctx.save();
+        ctx.strokeStyle = state.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (tool === "line") {
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        } else if (tool === "rect") {
+          ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y);
+        } else if (tool === "circle") {
+          const rad = Math.hypot(b.x - a.x, b.y - a.y);
+          ctx.arc(a.x, a.y, rad, 0, Math.PI * 2);
+        } else if (tool === "arrow") {
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 14 * Math.cos(ang - 0.5), b.y - 14 * Math.sin(ang - 0.5));
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 14 * Math.cos(ang + 0.5), b.y - 14 * Math.sin(ang + 0.5));
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      els.ink.addEventListener("pointerdown", (e) => {
+        if (state.penOnly && e.pointerType !== "pen") return;
+        const pt = getPoint(e);
+        if (state.tool === "laser") {
+          laserTrail.push({ x: pt.x, y: pt.y, t: performance.now() });
+          return;
+        }
+        drawing = true;
+        startPt = pt;
+        state.history.push(els.ink.toDataURL("image/png"));
+        if (state.history.length > 25) state.history.shift();
+        snapshot = inkCtx.getImageData(0, 0, els.ink.width, els.ink.height);
+
+        if (["pen", "highlight", "eraser"].includes(state.tool)) {
+          inkCtx.save();
+          inkCtx.lineCap = "round";
+          inkCtx.lineJoin = "round";
+          if (state.tool === "eraser") {
+            inkCtx.globalCompositeOperation = "destination-out";
+            inkCtx.lineWidth = 24;
+          } else if (state.tool === "highlight") {
+            inkCtx.globalAlpha = 0.35;
+            inkCtx.strokeStyle = state.color;
+            inkCtx.lineWidth = 18;
+          } else {
+            inkCtx.strokeStyle = state.color;
+            inkCtx.lineWidth = Math.max(2, (e.pressure || 0.5) * 6);
+          }
+          inkCtx.beginPath();
+          inkCtx.moveTo(pt.x, pt.y);
+        }
+      });
+
+      els.ink.addEventListener("pointermove", (e) => {
+        const pt = getPoint(e);
+        if (state.tool === "laser") {
+          if (e.pointerType === "mouse" && !e.buttons) return;
+          laserTrail.push({ x: pt.x, y: pt.y, t: performance.now() });
+          return;
+        }
+        if (!drawing) return;
+        if (["line", "rect", "circle", "arrow"].includes(state.tool) && snapshot) {
+          inkCtx.putImageData(snapshot, 0, 0);
+          drawShape(inkCtx, state.tool, startPt, pt);
+        } else {
+          inkCtx.lineTo(pt.x, pt.y);
+          inkCtx.stroke();
+        }
+      });
+
+      function endStroke() {
+        if (!drawing) return;
+        drawing = false;
+        inkCtx.restore();
+        snapshot = null;
+        saveState();
+      }
+      els.ink.addEventListener("pointerup", endStroke);
+      els.ink.addEventListener("pointercancel", endStroke);
+
+      function renderLaserLoop(now) {
+        ovCtx.clearRect(0, 0, els.overlay.width, els.overlay.height);
+        laserTrail = laserTrail.filter(p => now - p.t < 2000);
+        for (const p of laserTrail) {
+          const alpha = 1 - (now - p.t) / 2000;
+          ovCtx.beginPath();
+          ovCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ovCtx.fillStyle = `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
+          ovCtx.fill();
+        }
+        requestAnimationFrame(renderLaserLoop);
+      }
+
+      function runDebouncedVoiceAction(key, fn) {
+        const now = Date.now();
+        if (lastVoiceCmd.key === key && now - lastVoiceCmd.at < 900) return;
+        lastVoiceCmd = { key, at: now };
+        fn();
+      }
+
+      function handleVoiceCommand(rawText) {
+        const text = (rawText || "").toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim();
+        if (!text) return;
+        const hasWake = WAKE_WORDS.some(w => new RegExp(`\b${w}\b`, "i").test(text));
+        const isUiCmd =
+          text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode") ||
+          text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") ||
+          text === "controls";
+
+        if (state.strictWake && !hasWake && !isUiCmd) return;
+
+        if (text.includes("hide controls") || text.includes("hide ui") || text.includes("zen mode")) {
+          runDebouncedVoiceAction("zen-on", () => setZen(true));
+        } else if (text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") || text === "controls") {
+          runDebouncedVoiceAction("zen-off", () => setZen(false));
+        } else if (text.includes("remove image") || text.includes("delete image") || text.includes("photo hatao")) {
+          runDebouncedVoiceAction("rm-img", removeImportedImage);
+        } else if (text.includes("delete slide") || text.includes("remove slide") || text.includes("slide hatao")) {
+          runDebouncedVoiceAction("del-slide", () => deleteSlideAt(state.currentIndex));
+        } else if (text.includes("next") || text.includes("aage")) {
+          runDebouncedVoiceAction("next", () => { goToSlide(state.currentIndex + 1); showToast("Next Slide"); });
+        } else if (text.includes("prev") || text.includes("back") || text.includes("peeche")) {
+          runDebouncedVoiceAction("prev", () => { goToSlide(state.currentIndex - 1); showToast("Previous Slide"); });
+        } else if (text.includes("clear") || text.includes("saaf")) {
+          runDebouncedVoiceAction("clear", () => {
+            inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+            saveState();
+            showToast("Cleared");
+          });
+        }
+      }
+
+      function scheduleVoiceRestart(delayMs = 220) {
+        clearTimeout(voiceRestartTimer);
+        if (!voiceActive) return;
+        voiceRestartTimer = setTimeout(() => {
+          if (!voiceActive || !recognition) return;
+          try { recognition.start(); } catch (_) {}
+        }, delayMs);
+      }
+
+      function toggleVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return showToast("Speech API not supported");
+        const btn = document.getElementById("btn-voice");
+        if (voiceActive) {
+          voiceActive = false;
+          clearTimeout(voiceRestartTimer);
+          try { recognition && recognition.stop(); } catch (_) {}
+          btn.classList.remove("active");
+          showToast("Voice Off");
+          return;
+        }
+        recognition = new SR();
+        recognition.lang = "en-IN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 2;
+
+        recognition.onresult = (ev) => {
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const alt = ev.results[i][0];
+            if (alt && alt.transcript) handleVoiceCommand(alt.transcript);
+          }
+        };
+        recognition.onerror = (ev) => {
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            voiceActive = false;
+            btn.classList.remove("active");
+            showToast("Mic permission blocked");
+            return;
+          }
+          scheduleVoiceRestart(350);
+        };
+        recognition.onend = () => {
+          if (voiceActive) scheduleVoiceRestart(180);
+        };
+
+        try {
+          recognition.start();
+          voiceActive = true;
+          btn.classList.add("active");
+          showToast("Voice Listening (Fast Mode)");
+        } catch (_) {
+          showToast("Mic start failed");
+        }
+      }
+
+      function formatTimer(sec) {
+        const m = String(Math.floor(Math.abs(sec) / 60)).padStart(2, "0");
+        const s = String(Math.abs(sec) % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+      setInterval(() => {
+        if (!state.timerRunning) return;
+        state.timerSec += state.timerDir === "UP" ? 1 : -1;
+        if (state.timerSec < 0) { state.timerSec = 0; state.timerRunning = false; }
+        els.timerDisplay.textContent = formatTimer(state.timerSec);
+      }, 1000);
+
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        btn.onclick = () => {
+          state.tool = btn.dataset.tool;
+          document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b === btn));
+        };
+      });
+      document.querySelectorAll(".swatch").forEach(sw => {
+        sw.onclick = () => { state.color = sw.dataset.color; showToast("Color Selected"); };
+      });
+      document.getElementById("btn-snap").onclick = (e) => {
+        state.snap = !state.snap;
+        e.currentTarget.classList.toggle("active", state.snap);
+      };
+      document.getElementById("btn-pen-only").onclick = (e) => {
+        state.penOnly = !state.penOnly;
+        e.currentTarget.classList.toggle("active", state.penOnly);
+      };
+      document.getElementById("btn-ink-text").onclick = () => {
+        const slide = state.slides[state.currentIndex];
+        slide.texts = slide.texts || [];
+        slide.texts.push({ x: 60, y: 60, text: "Tap to edit" });
+        renderTexts(slide);
+        saveState();
+      };
+      document.getElementById("btn-undo").onclick = () => {
+        const prev = state.history.pop();
+        if (!prev) return;
+        const img = new Image();
+        img.onload = () => {
+          inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+          inkCtx.drawImage(img, 0, 0, els.ink.width, els.ink.height);
+          saveState();
+        };
+        img.src = prev;
+      };
+      document.getElementById("btn-clear").onclick = () => {
+        inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+        saveState();
+      };
+      document.getElementById("btn-prev").onclick = () => goToSlide(state.currentIndex - 1);
+      document.getElementById("btn-next").onclick = () => goToSlide(state.currentIndex + 1);
+      document.getElementById("btn-strip").onclick = () => els.strip.classList.toggle("open");
+      document.getElementById("btn-add-blank").onclick = () => {
+        state.slides.push({ bg: "blank", ink: "", texts: [], image: "" });
+        goToSlide(state.slides.length - 1);
+      };
+      document.getElementById("btn-add-grid").onclick = () => {
+        state.slides.push({ bg: "grid", ink: "", texts: [], image: "" });
+        goToSlide(state.slides.length - 1);
+      };
+      document.getElementById("btn-remove-media").onclick = removeImportedImage;
+      document.getElementById("btn-delete-slide").onclick = () => deleteSlideAt(state.currentIndex);
+      document.getElementById("file-import").onchange = (e) => {
+        Array.from(e.target.files || []).forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.slides.push({ bg: "blank", image: reader.result, ink: "", texts: [] });
+            goToSlide(state.slides.length - 1);
+          };
+          reader.readAsDataURL(file);
+        });
+        e.target.value = "";
+      };
+      document.getElementById("btn-zen").onclick = () => setZen(!state.zen);
+      document.getElementById("zen-restore-pill").onclick = () => setZen(false);
+      document.getElementById("btn-theme").onclick = (e) => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        document.body.classList.toggle("light-mode", state.theme === "light");
+        e.currentTarget.textContent = state.theme === "light" ? "Dark" : "Light";
+        saveState();
+      };
+      document.getElementById("btn-voice").onclick = toggleVoice;
+      document.getElementById("btn-wake").onclick = (e) => {
+        state.strictWake = !state.strictWake;
+        e.currentTarget.textContent = state.strictWake ? "Wake: STRICT" : "Wake: ANY";
+        e.currentTarget.classList.toggle("active", state.strictWake);
+      };
+      document.getElementById("btn-gesture").onclick = async (e) => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          const vid = document.getElementById("cam-video");
+          vid.srcObject = stream;
+          await vid.play();
+          e.currentTarget.classList.add("active");
+          showToast("Camera Gesture Ready");
+        } catch (_) {
+          showToast("Camera permission denied");
+        }
+      };
+
+      document.getElementById("btn-remote").onclick = () => {
+        const baseUrl = window.location.href.split("?")[0];
+        const remoteUrl = `${baseUrl}?remote=${encodeURIComponent(state.roomCode)}`;
+        document.getElementById("qr-room-code").textContent = `ROOM: ${state.roomCode}`;
+        document.getElementById("qr-url-text").textContent = remoteUrl;
+        drawPairingMatrix(document.getElementById("qr-canvas"), remoteUrl);
+        els.remoteDialog.showModal();
+      };
+      document.getElementById("copy-remote-link").onclick = () => {
+        const url = document.getElementById("qr-url-text").textContent;
+        navigator.clipboard?.writeText(url).then(() => showToast("Remote URL Copied")).catch(() => {});
+      };
+      document.getElementById("open-remote-tab").onclick = () => {
+        const url = document.getElementById("qr-url-text").textContent;
+        window.open(url, "_blank");
+      };
+      document.getElementById("close-remote").onclick = () => els.remoteDialog.close();
+
+      document.getElementById("btn-backup").onclick = () => els.driveDialog.showModal();
+      document.getElementById("drive-connect-btn").onclick = connectAndSyncDrive;
+      document.getElementById("drive-json-btn").onclick = () => {
+        saveState();
+        const blob = new Blob([JSON.stringify(state.slides)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "mk-studio-backup.json";
+        a.click();
+        showToast("JSON Backup Downloaded");
+      };
+      document.getElementById("close-drive").onclick = () => els.driveDialog.close();
+
+      document.getElementById("btn-png").onclick = () => {
+        const a = document.createElement("a");
+        a.href = els.ink.toDataURL("image/png");
+        a.download = `slide-${state.currentIndex + 1}.png`;
+        a.click();
+      };
+      document.getElementById("btn-full").onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      };
+      document.getElementById("timer-toggle").onclick = (e) => {
+        state.timerRunning = !state.timerRunning;
+        e.currentTarget.textContent = state.timerRunning ? "Pause" : "Start";
+      };
+      document.getElementById("timer-reset").onclick = () => {
+        state.timerRunning = false;
+        state.timerSec = 0;
+        els.timerDisplay.textContent = "00:00";
+        document.getElementById("timer-toggle").textContent = "Start";
+      };
+      document.getElementById("timer-dir").onclick = (e) => {
+        state.timerDir = state.timerDir === "UP" ? "DOWN" : "UP";
+        if (state.timerDir === "DOWN" && state.timerSec === 0) state.timerSec = 600;
+        e.currentTarget.textContent = state.timerDir === "UP" ? "UP" : "CD";
+        els.timerDisplay.textContent = formatTimer(state.timerSec);
+      };
+      document.getElementById("btn-help").onclick = () => els.helpDialog.showModal();
+      document.getElementById("close-help").onclick = () => els.helpDialog.close();
+      document.getElementById("mode-deck").onclick = () => {
+        state.mode = "deck";
+        document.getElementById("mode-deck").classList.add("active");
+        document.getElementById("mode-board").classList.remove("active");
+      };
+      document.getElementById("mode-board").onclick = () => {
+        state.mode = "board";
+        document.getElementById("mode-board").classList.add("active");
+        document.getElementById("mode-deck").classList.remove("active");
+        applyBackground("grid");
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.zen) setZen(false);
+        if (e.key === "ArrowRight") goToSlide(state.currentIndex + 1);
+        if (e.key === "ArrowLeft") goToSlide(state.currentIndex - 1);
+      });
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (ev.data?.room !== state.roomCode) return;
+          if (ev.data.type === "next") goToSlide(state.currentIndex + 1);
+          if (ev.data.type === "prev") goToSlide(state.currentIndex - 1);
+          if (ev.data.type === "toggle-zen") setZen(!state.zen);
+          if (ev.data.type === "clear") {
+            inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
+            saveState();
+          }
+        };
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadState();
+        document.body.classList.toggle("light-mode", state.theme === "light");
+        resizeCanvases();
+        renderSlide();
+        requestAnimationFrame(renderLaserLoop);
+      });
+      window.addEventListener("resize", resizeCanvases);
+    })();
+  </script>
 </body>
 </html>
