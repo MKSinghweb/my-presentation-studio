@@ -478,6 +478,20 @@
       border-radius: 18px;
       border: 1px solid var(--accent-gold);
     }
+  
+    body.zen-mode #voice-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      z-index: 60;
+      opacity: 0.92;
+      pointer-events: none;
+      background: rgba(11, 14, 23, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(245, 185, 66, 0.5);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
   </style>
 </head>
 <body>
@@ -714,7 +728,7 @@
         return;
       }
 
-      const META_KEY = "mk_studio_meta_v7";
+      const META_KEY = "mk_studio_meta_v8";
       const WAKE_WORDS = ["mk", "m k", "em ke", "sir", "babu", "ji", "kaju", "एमके", "एम के", "सर", "बाबू", "जी", "काजू"];
 
       // IndexedDB helper for large PDF slides & multi-chapter storage
@@ -1192,7 +1206,9 @@
         state.zen = Boolean(on);
         document.body.classList.toggle("zen-mode", state.zen);
         document.getElementById("btn-zen").classList.toggle("active", state.zen);
-        setTimeout(resizeCanvases, 60);
+        if (voiceActive) {
+          scheduleVoiceRestart(250);
+        }
         showToast(state.zen ? "Zen Mode ON" : "Controls Visible");
       }
 
@@ -1848,15 +1864,15 @@ Content-Type: application/json
           runDebouncedVoiceAction("zen-on", () => setZen(true));
         } else if (text.includes("show controls") || text.includes("show ui") || text.includes("exit zen") || text === "controls") {
           runDebouncedVoiceAction("zen-off", () => setZen(false));
-        } else if (text.includes("remove image") || text.includes("delete image") || text.includes("photo hatao")) {
+        } else if (cmdBody.includes("remove image") || cmdBody.includes("delete image") || cmdBody.includes("photo hatao")) {
           runDebouncedVoiceAction("rm-img", removeImportedImage);
-        } else if (text.includes("delete slide") || text.includes("remove slide") || text.includes("slide hatao")) {
+        } else if (cmdBody.includes("delete slide") || cmdBody.includes("remove slide") || cmdBody.includes("slide hatao")) {
           runDebouncedVoiceAction("del-slide", () => deleteSlideAt(state.currentIndex));
-        } else if (text.includes("next") || text.includes("aage")) {
+        } else if (/(^|\s)(next|nekst|aage|agla)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("next", () => { goToSlide(state.currentIndex + 1); showToast("Next Slide"); });
-        } else if (text.includes("prev") || text.includes("back") || text.includes("peeche")) {
+        } else if (/(^|\s)(prev|previous|back|peeche|pichla)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("prev", () => { goToSlide(state.currentIndex - 1); showToast("Previous Slide"); });
-        } else if (text.includes("clear") || text.includes("saaf")) {
+        } else if (/(^|\s)(clear|klear|saaf|saf)(?=\s|$)/i.test(cmdBody)) {
           runDebouncedVoiceAction("clear", () => {
             pushHistory();
             inkCtx.clearRect(0, 0, els.ink.width, els.ink.height);
